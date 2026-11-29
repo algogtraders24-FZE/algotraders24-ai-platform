@@ -155,7 +155,7 @@ export function drawAnnotations(
       label(a.label, plotWidth - 4, y - 3, rgb, "right");
     } else if (a.type === "regime") {
       const rgb = a.regime === "TREND" ? GREEN : a.regime === "STRONG TREND" ? BLUE : a.regime === "RANGE" ? AMBER : a.regime === "CHOP" ? RED : a.regime === "QUIET" ? GREY : "234,179,8";
-      label(`AT24 Regime ${a.regime}  ER ${a.er.toFixed(2)}  vol ${Math.round(a.rank)}/100${a.squeeze ? `  |  ${a.squeeze}` : ""}`, 8, row.top + 18, rgb);
+      label(`AT24 Regime ${a.regime}  ER ${a.er.toFixed(2)}  vol ${Math.round(a.rank)}/100${a.squeeze ? `  |  ${a.squeeze}` : ""}`, 8, row.top + row.height - 12, rgb); // bottom-left: the top-left corner is taken by the Pro Chart symbol / price header
     } else if (a.type === "session") {
       const x = X(a.time);
       const rgb = a.session === "LDN" ? BLUE : AMBER;
