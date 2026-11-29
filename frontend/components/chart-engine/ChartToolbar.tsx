@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import Tooltip from "@/components/ui/Tooltip";
 import { FIN_LABEL } from "@/components/ui/financial-typography";
 import { DEFAULT_INDICATOR_CONFIGS, INDICATOR_PANEL_ID } from "@/lib/chart-engine/indicators/panel-registry";
+import { AT24_INDICATORS, type At24Id } from "@/lib/chart-engine/annotations/at24-indicators";
 import type { SignalTimeframe } from "@/types/signal";
 import type { ChartTemplate } from "@/lib/chart-engine/templates/types";
 import type { ChartRenderType } from "@/lib/chart-engine/types";
@@ -392,7 +393,7 @@ function IndicatorGroup({
 }
 
 /** Self-contained Indicators button + dropdown (used by the Pro Chart top bar). */
-export function IndicatorsMenu({ activeIndicatorKeys, onToggleIndicator, buttonClassName }: { activeIndicatorKeys: ReadonlySet<string>; onToggleIndicator: (key: string) => void; buttonClassName?: string }) {
+export function IndicatorsMenu({ activeIndicatorKeys, onToggleIndicator, at24Selected, onToggleAt24, buttonClassName }: { activeIndicatorKeys: ReadonlySet<string>; onToggleIndicator: (key: string) => void; at24Selected?: ReadonlySet<At24Id>; onToggleAt24?: (id: At24Id) => void; buttonClassName?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -406,12 +407,27 @@ export function IndicatorsMenu({ activeIndicatorKeys, onToggleIndicator, buttonC
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="true" className={buttonClassName ?? "rounded-control border border-border bg-ink-3 px-2.5 py-1 text-[11px] font-medium text-text-3"}>
-        Indicators{activeIndicatorKeys.size > 0 ? ` (${activeIndicatorKeys.size})` : ""}
+        Indicators{activeIndicatorKeys.size + (at24Selected?.size ?? 0) > 0 ? ` (${activeIndicatorKeys.size + (at24Selected?.size ?? 0)})` : ""}
       </button>
       {open && (
-        <div role="menu" aria-label="Chart indicators" className="absolute left-0 top-full z-40 mt-1 w-60 rounded-lg border border-white/10 bg-[#13141a] p-1.5 shadow-2xl">
+        <div role="menu" aria-label="Chart indicators" className="absolute left-0 top-full z-40 mt-1 max-h-[70vh] w-64 overflow-y-auto rounded-lg border border-white/10 bg-[#13141a] p-1.5 shadow-2xl">
           <IndicatorGroup label="Overlays" configs={OVERLAY_CONFIGS} activeIndicatorKeys={activeIndicatorKeys} onToggleIndicator={onToggleIndicator} />
           <IndicatorGroup label="Panels" configs={PANEL_CONFIGS} activeIndicatorKeys={activeIndicatorKeys} onToggleIndicator={onToggleIndicator} />
+          {at24Selected && onToggleAt24 && (
+            <div className="mt-1 border-t border-border pt-1">
+              <p className={`${FIN_LABEL} px-2 pb-1 pt-1`}>AT24 indicators (demo)</p>
+              {AT24_INDICATORS.map((ind) => (
+                <label key={ind.id} title={ind.hint} className="flex cursor-pointer items-start gap-2 rounded-control px-2 py-1.5 text-xs text-text-2 hover:bg-ink-3">
+                  <input type="checkbox" checked={at24Selected.has(ind.id)} onChange={() => onToggleAt24(ind.id)} className="mt-0.5 accent-gold" />
+                  <span className="flex-1">
+                    <span className="block">{ind.label}</span>
+                    <span className="block text-[10.5px] text-text-3">{ind.hint}</span>
+                  </span>
+                </label>
+              ))}
+              <p className="px-2 pb-1 pt-1 text-[10.5px] text-text-3">Context tools, not signals. Demo edition: no trade plan, no scorecard.</p>
+            </div>
+          )}
         </div>
       )}
     </div>

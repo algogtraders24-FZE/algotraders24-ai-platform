@@ -39,6 +39,7 @@ import ProLeftRail from "./ProLeftRail";
 import { DrawingHistory } from "@/lib/chart-engine/drawing/history";
 import { snapToOhlc } from "@/lib/chart-engine/drawing/snap";
 import { measureWithBaselineAsync, planAt, type TradePlan } from "@/lib/chart-engine/annotations/plan";
+import { computeAt24Selected, type At24Id } from "@/lib/chart-engine/annotations/at24-indicators";
 import { computeAnnotations } from "@/lib/chart-engine/annotations/compute";
 import { PRO_LAYERS_DEFAULT, PRO_LAYERS_CLEAN, type ChartLayers, type AnnotationResult } from "@/lib/chart-engine/annotations/types";
 import ScanOverlay from "./ScanOverlay";
@@ -548,6 +549,31 @@ export default function NativeChart({
   const [proTab, setProTab] = useState<ProTab>("chat");
   const proRef = useRef(proState);
   proRef.current = proState;
+  // AT24 demo indicators added one by one from the Indicators menu (saved in this browser only). They are computed here, independent of Analyze.
+  const [at24Sel, setAt24Sel] = useState<ReadonlySet<At24Id>>(new Set());
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("at24.chart.at24sel") ?? "[]");
+      if (Array.isArray(saved)) setAt24Sel(new Set(saved.filter((x): x is At24Id => typeof x === "string") as At24Id[]));
+    } catch { /* nothing saved or storage blocked: start with none */ }
+  }, []);
+  function toggleAt24(id: At24Id) {
+    setAt24Sel((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      try { localStorage.setItem("at24.chart.at24sel", JSON.stringify([...next])); } catch { /* storage blocked: still works for this visit */ }
+      return next;
+    });
+  }
+  // recomputed when the selection or the candle count / newest candle time changes, not on every live tick (a tick only moves the forming candle)
+  const at24Key = `${candles.length}-${candles[candles.length - 1]?.time ?? 0}`;
+  const at24Items = useMemo(
+    () => (at24Sel.size > 0 && candles.length > 0 ? computeAt24Selected(candles.length > 3000 ? candles.slice(candles.length - 3000) : candles, at24Sel) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [at24Key, at24Sel],
+  );
+  const at24ItemsRef = useRef(at24Items);
+  at24ItemsRef.current = at24Items;
   const pulseRef = useRef<{ phase: (id: string, t: number) => number; start: number } | null>(null);
   const drawLatestRef = useRef<() => void>(() => {});
 
@@ -609,8 +635,8 @@ export default function NativeChart({
         algoTestTrades: algoTestOverlay?.trades,
         equityCurve: algoTestOverlay?.equityCurve,
         selectedAlgoTestTradeId,
-        annotations: proRef.current.analysis ? [...proRef.current.analysis.annotations, ...(proRef.current.analysis.at24 ?? [])] : undefined,
-        annotationLayers: proRef.current.layers,
+        annotations: (proRef.current.analysis?.annotations.length ?? 0) + at24ItemsRef.current.length > 0 ? [...(proRef.current.analysis?.annotations ?? []), ...at24ItemsRef.current] : undefined,
+        annotationLayers: { ...proRef.current.layers, at24: at24ItemsRef.current.length > 0 },
         annotationPulse: pulseRef.current ? { phaseFor: (id: string) => pulseRef.current ? pulseRef.current.phase(id, performance.now() - pulseRef.current.start) : 0 } : null,
         planBox: proRef.current.layers.plan && proPlanRef.current && proPlanRef.current.state === "plan"
           ? { dir: proPlanRef.current.dir, entryType: proPlanRef.current.entryType, entry: proPlanRef.current.entry, stop: proPlanRef.current.stop, target: proPlanRef.current.target, rr: proPlanRef.current.rr }
@@ -619,7 +645,7 @@ export default function NativeChart({
         fontKind: proLayout ? "sans" : "mono",
       });
     },
-    [candles, timeframe, activePanels, indicatorSeries, symbol, name, liveQuote, chartType, showGrid, showPeriodSeparators, colorScheme, activeSymbol, algoTestOverlay, selectedAlgoTestTradeId, externalCrosshairTime, proState],
+    [candles, timeframe, activePanels, indicatorSeries, symbol, name, liveQuote, chartType, showGrid, showPeriodSeparators, colorScheme, activeSymbol, algoTestOverlay, selectedAlgoTestTradeId, externalCrosshairTime, proState, at24Items],
   );
 
   drawLatestRef.current = draw;
@@ -1714,6 +1740,8 @@ export default function NativeChart({
           onChartTypeChange={setChartType}
           activeIndicatorKeys={activeIndicatorKeys}
           onToggleIndicator={onToggleIndicator}
+          at24Selected={at24Sel}
+          onToggleAt24={toggleAt24}
           extra={(
             <ProToolbarExtras
               layers={proState.layers}
