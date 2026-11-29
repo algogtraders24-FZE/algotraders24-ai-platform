@@ -4012,3 +4012,39 @@ model ArenaFxRun {
   @@unique([dayKey, contestant])
   @@map("arena_fx_runs")
 }
+
+/// AT24 signal engine forward record (services/signal-engine): every signal the fixed rules produce on the Swing Lab markets, recorded when it
+/// happens (never edited afterwards) and followed on later H1 candles until stop, target or time exit. Additive.
+model SignalEngineSignal {
+  id              String    @id @default(cuid())
+  symbol          String
+  rule            String
+  dir             String
+  /// Open time of the H1 bar the signal was read from.
+  signalTime      DateTime
+  entry           Float
+  stop            Float
+  target          Float
+  rr              Float
+  atr             Float
+  /// open | live | target | stop | expired
+  status          String    @default("open")
+  filledAt        DateTime?
+  closedAt        DateTime?
+  /// R of a finished trade BEFORE the cost allowance; the board subtracts COST_R.
+  resultR         Float?
+  resolvedThrough DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([symbol, rule, signalTime])
+  @@index([status])
+  @@index([signalTime])
+}
+
+/// Which market was last scanned for signals and for which UTC hour (so the 5-minute sweep scans each market once per hour).
+model SignalEngineScan {
+  symbol    String   @id
+  hourKey   String
+  updatedAt DateTime @updatedAt
+}
