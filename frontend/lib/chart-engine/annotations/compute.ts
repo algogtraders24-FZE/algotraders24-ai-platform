@@ -62,6 +62,8 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
   const highs: Swing[] = [];
   const lows: Swing[] = [];
   let trend: "bullish" | "bearish" | null = null;
+  // the leg of the latest structure break: from the extreme that built the broken swing (wicks included, a sweep counts) to the level that was broken
+  let breakLeg: { hi: number; lo: number } | null = null;
   let id = 0;
   const obs: { z: ZoneAnnotation; idx: number }[] = [];
 
@@ -91,6 +93,7 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     if (lastHigh && !lastHigh.broken && c[i].close > lastHigh.price && i > lastHigh.index) {
       const kind = trend === "bearish" ? "CHoCH" : "BOS";
       lastHigh.broken = true; trend = "bullish";
+      breakLeg = lastLow ? { hi: lastHigh.price, lo: Math.min(lastLow.price, ...c.slice(lastLow.index, i + 1).map((x) => x.low)) } : null;
       out.push({ id: `st${id++}`, type: "structure", group: "structure", kind, bias: "bullish", fromTime: lastHigh.time, toTime: T(i), price: lastHigh.price, label: kind });
       // bullish order block: last bearish candle before the break, searched back to the last swing low
       const stop = lastLow ? lastLow.index : Math.max(0, i - 30);
@@ -103,6 +106,7 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     } else if (lastLow && !lastLow.broken && c[i].close < lastLow.price && i > lastLow.index) {
       const kind = trend === "bullish" ? "CHoCH" : "BOS";
       lastLow.broken = true; trend = "bearish";
+      breakLeg = lastHigh ? { hi: Math.max(lastHigh.price, ...c.slice(lastHigh.index, i + 1).map((x) => x.high)), lo: lastLow.price } : null;
       out.push({ id: `st${id++}`, type: "structure", group: "structure", kind, bias: "bearish", fromTime: lastLow.time, toTime: T(i), price: lastLow.price, label: kind });
       const stop = lastHigh ? lastHigh.index : Math.max(0, i - 30);
       for (let j = i - 1; j >= stop; j--) {
@@ -156,7 +160,12 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     // the lowest low since. So the OTE retraces the impulse that matches the bias. With no break yet, the last two confirmed swings are used.
     let hi = lastHigh.price, lo = lastLow.price;
     let legUpOverride: boolean | null = null;
-    if (trend === "bullish") {
+    if (breakLeg && trend !== null && breakLeg.hi > breakLeg.lo) {
+      // the reference chart's range: the leg that made the latest break, ending at the level that was broken (not at the running extreme after it)
+      hi = breakLeg.hi;
+      lo = breakLeg.lo;
+      legUpOverride = trend === "bullish";
+    } else if (trend === "bullish") {
       hi = Math.max(lastHigh.price, ...c.slice(lastLow.index).map((x) => x.high));
       legUpOverride = true;
     } else if (trend === "bearish") {
@@ -225,6 +234,25 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
         }
       }
       out.push(...found);
+    }
+  }
+
+  // session ranges (intraday only): the high-low of the latest two London and New York sessions, listed in the side panel like the reference chart does
+  if (step > 0 && step <= 4 * 3600_000) {
+    for (const [session, tz, label] of [["LDN", "Europe/London", "London"], ["NY", "America/New_York", "New York"]] as const) {
+      const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false, day: "2-digit", month: "2-digit", year: "numeric" });
+      const days = new Map<string, { start: number; lo: number; hi: number }>();
+      for (let i = 0; i < c.length; i++) {
+        const parts = fmt.formatToParts(new Date(T(i)));
+        const g = (t: string) => parts.find((x) => x.type === t)?.value ?? "";
+        const h = Number(g("hour"));
+        if (h < 8 || h >= 17) continue; // the session window in its own local time
+        const day = `${g("year")}-${g("month")}-${g("day")}`;
+        const cur = days.get(day);
+        if (cur) { cur.lo = Math.min(cur.lo, c[i].low); cur.hi = Math.max(cur.hi, c[i].high); } else days.set(day, { start: T(i), lo: c[i].low, hi: c[i].high });
+      }
+      void session;
+      for (const d of [...days.values()].slice(-2)) out.push({ id: `ss${id++}`, type: "zone", group: "sessions", kind: "session", bias: null, startTime: d.start, endTime: null, low: d.lo, high: d.hi, label });
     }
   }
 

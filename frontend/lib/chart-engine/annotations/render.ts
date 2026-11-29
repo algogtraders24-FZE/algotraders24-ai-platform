@@ -67,7 +67,7 @@ export function drawAnnotations(
 
     if (a.type === "zone") {
       // Premium / discount are listed in the side panel only: a full-width tint behind the candles made the chart noisy.
-      if (a.kind === "premium" || a.kind === "discount") continue;
+      if (a.kind === "premium" || a.kind === "discount" || a.kind === "session") continue; // session ranges are listed in the side panel only
       const rgb = a.kind === "zonePro" ? (a.bias === "bearish" ? RED : a.bias === "bullish" ? GREEN : AMBER) : a.kind === "ote" ? INDIGO : AMBER_ZONE;
       const x1 = X(a.startTime);
       const x2 = a.endTime === null ? lastX : X(a.endTime);
