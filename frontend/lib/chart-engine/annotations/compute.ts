@@ -15,6 +15,7 @@
 //  - Sessions: London / New York 08:00 local-time open (DST aware via Intl).
 
 import type { ChartCandle } from "@/types/chart-data";
+import { computeAt24Demo } from "./at24-indicators";
 import type { AnnotationCounts, AnnotationResult, ChartAnnotation, ZoneAnnotation } from "./types";
 
 export interface ComputeOptions {
@@ -243,7 +244,10 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     return true;
   });
 
-  return { annotations: final, counts: countOf(final), params: { swingBars: k, atr } };
+  const at24 = computeAt24Demo(all.length > 3000 ? all.slice(all.length - 3000) : all);
+  const counts = countOf(final);
+  counts.at24 = at24.length;
+  return { annotations: final, at24, counts, params: { swingBars: k, atr } };
 }
 
 export function countOf(a: ChartAnnotation[]): AnnotationCounts {
@@ -256,5 +260,6 @@ export function countOf(a: ChartAnnotation[]): AnnotationCounts {
     levels: n((x) => x.type === "level"),
     patterns: n((x) => x.type === "pattern"),
     sessions: n((x) => x.type === "session"),
+    at24: 0,
   };
 }

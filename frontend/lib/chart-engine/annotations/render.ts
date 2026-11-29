@@ -68,7 +68,7 @@ export function drawAnnotations(
     if (a.type === "zone") {
       // Premium / discount are listed in the side panel only: a full-width tint behind the candles made the chart noisy.
       if (a.kind === "premium" || a.kind === "discount") continue;
-      const rgb = a.kind === "ote" ? INDIGO : AMBER_ZONE;
+      const rgb = a.kind === "zonePro" ? (a.bias === "bearish" ? RED : a.bias === "bullish" ? GREEN : AMBER) : a.kind === "ote" ? INDIGO : AMBER_ZONE;
       const x1 = X(a.startTime);
       const x2 = a.endTime === null ? lastX : X(a.endTime);
       const yTop = clampY(Y(a.high));
@@ -126,7 +126,7 @@ export function drawAnnotations(
       ctx.fillStyle = `rgba(${rgb}, 0.9)`;
       ctx.fillRect(x - 3, a.bias === "bullish" ? y + 3 : y - 8, 6, 5);
       if (flash > 0.01) { ctx.fillStyle = `rgba(255,240,200, ${0.5 * flash})`; ctx.fillRect(x - 22, (a.bias === "bullish" ? y + 20 : y - 12) - 14, 44, 20); }
-      label("Sweep", x, a.bias === "bullish" ? y + 20 : y - 12, rgb, "center");
+      label(a.kind === "sweep" ? "Sweep" : a.label, x, a.bias === "bullish" ? y + 20 : y - 12, rgb, "center");
     } else if (a.type === "pattern") {
       const rgb = a.kind === "doubleTop" ? RED : GREEN;
       const x1 = X(a.t1), x2 = X(a.t2);
@@ -137,6 +137,25 @@ export function drawAnnotations(
       line(x1, yn, Math.min(plotWidth, x2 + 60), yn, rgb, 0.7);
       ctx.setLineDash?.([]);
       label(a.label, (x1 + x2) / 2, a.kind === "doubleTop" ? Math.min(y1, y2) - 6 : Math.max(y1, y2) + 14, rgb, "center");
+    } else if (a.type === "divergence") {
+      const x1 = X(a.t1), x2 = X(a.t2);
+      const y1 = Y(a.price1), y2 = Y(a.price2);
+      if (!inRow(y1) && !inRow(y2)) continue;
+      const rgb = a.bias === "bullish" ? GREEN : AMBER;
+      line(x1, y1, x2, y2, rgb, 0.95, 2);
+      label(a.bias === "bullish" ? "bull div" : "bear div", x2, a.bias === "bullish" ? y2 + 16 : y2 - 8, rgb, "center");
+    } else if (a.type === "hline") {
+      const y = Y(a.price);
+      if (!inRow(y)) continue;
+      const rgb = a.colorKey === "gold" ? AMBER : a.colorKey === "aqua" ? BLUE : a.colorKey === "red" ? RED : a.colorKey === "green" ? GREEN : GREY;
+      const x1 = X(a.startTime);
+      if (a.dashed) ctx.setLineDash?.([3, 4]);
+      line(x1, y, plotWidth, y, rgb, 0.75, 1);
+      ctx.setLineDash?.([]);
+      label(a.label, plotWidth - 4, y - 3, rgb, "right");
+    } else if (a.type === "regime") {
+      const rgb = a.regime === "TREND" ? GREEN : a.regime === "STRONG TREND" ? BLUE : a.regime === "RANGE" ? AMBER : a.regime === "CHOP" ? RED : a.regime === "QUIET" ? GREY : "234,179,8";
+      label(`AT24 Regime ${a.regime}  ER ${a.er.toFixed(2)}  vol ${Math.round(a.rank)}/100${a.squeeze ? `  |  ${a.squeeze}` : ""}`, 8, row.top + 18, rgb);
     } else if (a.type === "session") {
       const x = X(a.time);
       const rgb = a.session === "LDN" ? BLUE : AMBER;
