@@ -5,7 +5,7 @@
 //     4-hour klines: trends, alignment, ATR, nearest support and resistance and the range position must match.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DAY_MS, alignmentOf, atr14, computeSwingMap, computeSwingMapFromBars, levelCandidates, nearestLevels, parseBars, parseBridgeCandles, trendOf, weeklyBars, type Bar, type RawKline } from "../services/swing-lab/compute";
+import { DAY_MS, alignmentOf, atr14, meterOf, computeSwingMap, computeSwingMapFromBars, levelCandidates, nearestLevels, parseBars, parseBridgeCandles, trendOf, weeklyBars, type Bar, type RawKline } from "../services/swing-lab/compute";
 import { planSwing } from "../services/swing-lab/planner";
 
 let failures = 0;
@@ -98,6 +98,20 @@ const fxWeekly: Bar[] = Array.from({ length: 60 }, (_, i) => bar(i * 7 * DAY_MS,
 const fxRow = computeSwingMapFromBars("EURUSD", fxDaily, fxH4, fxWeekly);
 check("map from bars: trends, as-of bar time and price", fxRow !== null && fxRow.w1 === "up" && fxRow.d1 === "up" && fxRow.h4 === "up" && fxRow.alignment === "aligned up" && fxRow.asOfBar === 79 * 4 * 3_600_000 && near(fxRow.price, 111.5 + 79 * 0.01));
 check("map from bars: too little daily history gives no row", computeSwingMapFromBars("X", fxDaily.slice(0, 59), fxH4, fxWeekly) === null);
+
+// ---- alignment meter ----
+const T = (t: "up" | "down" | "mixed" | null) => t;
+check("meter: all four up is strong up", meterOf(T("up"), T("up"), T("up"), T("up")).label === "Strong up alignment" && meterOf("up", "up", "up", "up").score === 4);
+check("meter: all four down is strong down", meterOf("down", "down", "down", "down").label === "Strong down alignment" && meterOf("down", "down", "down", "down").score === -4);
+check("meter: 3 up + 1 mixed is up leaning", meterOf("up", "up", "up", "mixed").label === "Up leaning");
+check("meter: 2 up 2 down is mixed", meterOf("up", "up", "down", "down").label === "Mixed" && meterOf("up", "up", "down", "down").score === 0);
+check("meter: missing 1H still labelled when 3 known (all up = strong)", meterOf("up", "up", "up", null).label === "Strong up alignment" && meterOf("up", "up", "up", null).known === 3);
+check("meter: fewer than 3 known is not enough data", meterOf("up", null, null, "up").label === "Not enough data" && meterOf(null, null, null, null).known === 0);
+check("meter: 1H against daily flagged, same direction not", meterOf("up", "up", "up", "down").shortTermAgainst && !meterOf("up", "up", "up", "up").shortTermAgainst && !meterOf("up", "mixed", "up", "down").shortTermAgainst);
+const fxH1: Bar[] = Array.from({ length: 80 }, (_, i) => bar(i * 3_600_000, 0, 112, 111, 111.5 + i * 0.005));
+const fxRow1 = computeSwingMapFromBars("EURUSD", fxDaily, fxH4, fxWeekly, fxH1);
+check("map from bars: hourly trend feeds the meter, strong up", fxRow1 !== null && fxRow1.h1 === "up" && fxRow1.meter.label === "Strong up alignment" && fxRow1.alignment === "aligned up");
+check("map from bars: no hourly bars gives h1 null, row and alignment unchanged", fxRow !== null && fxRow.h1 === null && fxRow.meter.known === 3 && fxRow.alignment === "aligned up");
 
 // ---- real data against the independent Python numbers --------------------------------------------------------------------
 interface ExpLevel { price: number; pct: number; atr: number; source: string }
