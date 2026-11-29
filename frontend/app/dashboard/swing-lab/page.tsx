@@ -40,6 +40,29 @@ function TrendChip({ label, trend }: { label: string; trend: SwingTrend | null }
   );
 }
 
+const SEG_TONE: Record<SwingTrend, string> = { up: "bg-success", down: "bg-danger", mixed: "bg-text-3/50" };
+
+/** Alignment meter: one segment per timeframe (W, D, 4H, 1H) coloured by its trend, plus the label. Descriptive only. */
+function MeterGauge({ row, large = false }: { row: SwingMapRow; large?: boolean }) {
+  const m = row.meter;
+  const tfs: Array<[string, SwingTrend | null]> = [["W", row.w1], ["D", row.d1], ["4H", row.h4], ["1H", row.h1]];
+  const tone = m.label.includes("up") || m.label.startsWith("Up") ? "text-success" : m.label.includes("own") ? "text-danger" : "text-text-2";
+  return (
+    <div title={`Meter: ${m.up} up, ${m.down} down of ${m.known} timeframes with enough history. Context, not a signal.`}>
+      <div className="flex gap-1" role="img" aria-label={`Alignment meter: ${m.label}`}>
+        {tfs.map(([label, t]) => (
+          <div key={label} className={large ? "w-16" : "w-9"}>
+            <div className={`${large ? "h-3" : "h-2"} rounded-full ${t ? SEG_TONE[t] : "bg-surface-2"}`} />
+            <div className="mt-0.5 text-center text-[10px] text-text-3">{label}</div>
+          </div>
+        ))}
+      </div>
+      <div className={`${large ? "mt-1 text-sm font-medium" : "text-xs"} ${tone}`}>{m.label}</div>
+      {m.shortTermAgainst ? <div className="text-[10px] text-text-3">1H points against the daily trend</div> : null}
+    </div>
+  );
+}
+
 function LevelCell({ level, side }: { level: SwingLevel | null; side: "support" | "resistance" }) {
   if (!level) return <span className="text-text-3">-</span>;
   return (
@@ -164,6 +187,15 @@ function Planner({ row, prefill }: { row: SwingMapRow | null; prefill: Prefill |
       <p className="mt-1 text-xs text-text-3">
         Decide the size from your risk limit before you look at the profit. Click a market in the map to fill the entry, a stop at the nearest level and a target at the next one.
       </p>
+      {row ? (
+        <div className="mt-3 rounded-lg border border-border bg-surface-2 p-3">
+          <div className="text-xs uppercase tracking-wide text-text-3">Alignment meter</div>
+          <div className="mt-1">
+            <MeterGauge row={row} large />
+          </div>
+          <p className="mt-1 text-xs text-text-3">Entry timing view (1H and 4H against the daily and weekly trend). Context, not a signal; the 1H part is not measured on the scoreboard yet.</p>
+        </div>
+      ) : null}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Field label="Account size" value={account} onChange={setAccount} suffix="USD" />
         <Field label="Risk per trade" value={riskPct} onChange={setRiskPct} suffix="%" hint="0.5 to 1 is common" />
@@ -422,13 +454,14 @@ export default function SwingLabPage() {
               <Card key={group} className="mb-6">
                 <h2 className="text-base font-semibold text-text-1">{SWING_GROUP_TITLE[group]}</h2>
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full min-w-[820px] text-left text-sm">
+                  <table className="w-full min-w-[900px] text-left text-sm">
                     <thead>
                       <tr className="text-xs text-text-3">
                         <th className="pb-2 pr-3 font-medium">Market</th>
                         <th className="pb-2 pr-3 font-medium">Price</th>
                         <th className="pb-2 pr-3 font-medium">Daily range</th>
                         <th className="pb-2 pr-3 font-medium">Trend</th>
+                        <th className="pb-2 pr-3 font-medium">Meter</th>
                         <th className="pb-2 pr-3 font-medium">Resistance</th>
                         <th className="pb-2 pr-3 font-medium">Support</th>
                         <th className="pb-2 font-medium">In 50-day range</th>
@@ -441,7 +474,7 @@ export default function SwingLabPage() {
                           return (
                             <tr key={inst.symbol} className="border-t border-border">
                               <td className="py-2 pr-3 text-text-1">{inst.short}</td>
-                              <td className="py-2 text-text-3" colSpan={6}>
+                              <td className="py-2 text-text-3" colSpan={7}>
                                 {r?.status === "unavailable" ? r.message : "Temporarily unavailable"}
                               </td>
                             </tr>
@@ -463,6 +496,9 @@ export default function SwingLabPage() {
                                 <TrendChip label="4H" trend={d.h4} />
                               </div>
                               <div className={`mt-0.5 text-xs ${ALIGN_TONE[d.alignment]}`}>{d.alignment}</div>
+                            </td>
+                            <td className="py-2 pr-3">
+                              <MeterGauge row={d} />
                             </td>
                             <td className="py-2 pr-3">
                               <LevelCell level={d.resistance} side="resistance" />

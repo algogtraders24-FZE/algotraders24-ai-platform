@@ -52,6 +52,20 @@ export function getSwingInstrument(symbol: string): SwingInstrument | undefined 
 export type SwingTrend = "up" | "down" | "mixed";
 export type SwingAlignment = "aligned up" | "aligned down" | "mixed";
 
+/** Alignment meter over the four timeframes W, D, 4H, 1H. A description of how the trends line up, not a signal. */
+export interface SwingMeter {
+  /** Net count of trends pointing up minus down among the known timeframes (-4 to +4). */
+  score: number;
+  /** How many of the four timeframes had enough history (0 to 4). */
+  known: number;
+  /** Up trends / down trends among the known timeframes. */
+  up: number;
+  down: number;
+  label: "Strong up alignment" | "Up leaning" | "Mixed" | "Down leaning" | "Strong down alignment" | "Not enough data";
+  /** True when the hourly trend points against the daily one (entry timing differs from the bigger picture). */
+  shortTermAgainst: boolean;
+}
+
 export interface SwingLevel {
   price: number;
   /** Distance from the price, percent (positive above, negative below). */
@@ -73,7 +87,10 @@ export interface SwingMapRow {
   w1: SwingTrend | null;
   d1: SwingTrend | null;
   h4: SwingTrend | null;
+  /** 1-hour trend (null when the hourly candles were not available). */
+  h1: SwingTrend | null;
   alignment: SwingAlignment;
+  meter: SwingMeter;
   /** Nearest level above and below the price. */
   resistance: SwingLevel | null;
   support: SwingLevel | null;

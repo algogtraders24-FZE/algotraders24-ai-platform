@@ -25,9 +25,10 @@ const EXNESS_BUDGET = 14;
 const WEEKLY_COUNT = 62;
 const DAILY_COUNT = 262;
 const H4_COUNT = 122;
+const H1_COUNT = 82;
 
-const INTERVAL_MS: Record<string, number> = { "4h": 4 * 3_600_000, "1d": 86_400_000, "1w": 7 * 86_400_000 };
-const EXNESS_TTL_MS: Record<string, number> = { "1w": 6 * 3_600_000, "1d": 3_600_000, "4h": 4 * 60_000 };
+const INTERVAL_MS: Record<string, number> = { "1h": 3_600_000, "4h": 4 * 3_600_000, "1d": 86_400_000, "1w": 7 * 86_400_000 };
+const EXNESS_TTL_MS: Record<string, number> = { "1w": 6 * 3_600_000, "1d": 3_600_000, "4h": 4 * 60_000, "1h": 2 * 60_000 };
 const BRIDGE_TTL_MS = 4 * 60_000;
 const exness = new ExnessApiClient({ env: loadExnessApiEnv() });
 
@@ -121,17 +122,23 @@ async function cachedCandles(env: Mt5BridgeEnv | null, symbol: string, interval:
 }
 
 /** Closed bars of one market (used by the scoreboard tracker): Exness API first, bridge second. Throws when neither source works. */
-export async function fetchClosedBars(symbol: string, interval: "4h" | "1d" | "1w", count: number, nowMs: number): Promise<Bar[]> {
+export async function fetchClosedBars(symbol: string, interval: "1h" | "4h" | "1d" | "1w", count: number, nowMs: number): Promise<Bar[]> {
   const { candles } = await cachedCandles(loadMt5BridgeEnv(), symbol, interval, count, false);
   return parseBridgeCandles(candles, { nowMs, intervalMs: INTERVAL_MS[interval] });
 }
 
 async function oneRow(env: Mt5BridgeEnv | null, symbol: string, nowMs: number, tally: Record<CandleSource, number>): Promise<SwingMapOverviewRow> {
   try {
-    const [w, d, h] = await Promise.all([cachedCandles(env, symbol, "1w", WEEKLY_COUNT), cachedCandles(env, symbol, "1d", DAILY_COUNT), cachedCandles(env, symbol, "4h", H4_COUNT)]);
+    // The hourly candles only feed the meter: if they fail, the row is still built (h1 stays null).
+    const [w, d, h, h1c] = await Promise.all([
+      cachedCandles(env, symbol, "1w", WEEKLY_COUNT),
+      cachedCandles(env, symbol, "1d", DAILY_COUNT),
+      cachedCandles(env, symbol, "4h", H4_COUNT),
+      cachedCandles(env, symbol, "1h", H1_COUNT).catch(() => null),
+    ]);
     for (const x of [w, d, h]) tally[x.source] += 1;
     const closed = (c: Candles, interval: string) => parseBridgeCandles(c.candles, { nowMs, intervalMs: INTERVAL_MS[interval] });
-    const row = computeSwingMapFromBars(symbol, closed(d, "1d"), closed(h, "4h"), closed(w, "1w"));
+    const row = computeSwingMapFromBars(symbol, closed(d, "1d"), closed(h, "4h"), closed(w, "1w"), h1c ? closed(h1c, "1h") : []);
     if (!row) throw new TooShortError(symbol);
     return { symbol, status: "ok", data: row };
   } catch (error) {

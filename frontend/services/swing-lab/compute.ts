@@ -11,7 +11,7 @@
 //   searched in the last 180 daily bars; the high / low of the previous complete week; the 20-day high / low (last 20 closed daily bars).
 //   resistance = the candidate nearest ABOVE the price; support = the candidate nearest BELOW (priority order on a tie: swing, week, 20-day).
 //   rangePos = (price - lowest low of the last 50 daily bars) / (highest high - lowest low) * 100.
-import type { SwingAlignment, SwingLevel, SwingMapRow, SwingTrend } from "@/types/swing-lab";
+import type { SwingAlignment, SwingLevel, SwingMapRow, SwingMeter, SwingTrend } from "@/types/swing-lab";
 
 export type RawKline = ReadonlyArray<string | number>;
 
@@ -171,8 +171,30 @@ export function alignmentOf(w1: SwingTrend | null, d1: SwingTrend | null, h4: Sw
   return "mixed";
 }
 
+/**
+ * Alignment meter over W, D, 4H and 1H. Each known trend counts +1 (up), -1 (down) or 0 (mixed). Labels: all known timeframes up (at least 3 known) =
+ * "Strong up alignment"; net >= 2 "Up leaning"; mirrored for down; else "Mixed". Fewer than 3 known timeframes = "Not enough data".
+ * It describes how the trends line up; it is not a signal and has not been measured as one.
+ */
+export function meterOf(w1: SwingTrend | null, d1: SwingTrend | null, h4: SwingTrend | null, h1: SwingTrend | null): SwingMeter {
+  const all = [w1, d1, h4, h1];
+  const known = all.filter((t) => t !== null).length;
+  const up = all.filter((t) => t === "up").length;
+  const down = all.filter((t) => t === "down").length;
+  const score = up - down;
+  let label: SwingMeter["label"];
+  if (known < 3) label = "Not enough data";
+  else if (up === known) label = "Strong up alignment";
+  else if (down === known) label = "Strong down alignment";
+  else if (score >= 2) label = "Up leaning";
+  else if (score <= -2) label = "Down leaning";
+  else label = "Mixed";
+  const shortTermAgainst = (d1 === "up" && h1 === "down") || (d1 === "down" && h1 === "up");
+  return { score, known, up, down, label, shortTermAgainst };
+}
+
 /** The map row for one instrument from closed bars (oldest first). Null when the daily history is too short. */
-export function computeSwingMapFromBars(symbol: string, daily: ReadonlyArray<Bar>, h4: ReadonlyArray<Bar>, weekly: ReadonlyArray<Bar>): SwingMapRow | null {
+export function computeSwingMapFromBars(symbol: string, daily: ReadonlyArray<Bar>, h4: ReadonlyArray<Bar>, weekly: ReadonlyArray<Bar>, h1: ReadonlyArray<Bar> = []): SwingMapRow | null {
   if (daily.length < 60 || h4.length < 1) return null;
   const last4h = h4[h4.length - 1];
   const price = last4h.close;
@@ -181,6 +203,7 @@ export function computeSwingMapFromBars(symbol: string, daily: ReadonlyArray<Bar
   const w1 = trendOf(weekly);
   const d1 = trendOf(daily);
   const h4t = trendOf(h4);
+  const h1t = trendOf(h1);
   const last50 = daily.slice(daily.length - 50);
   const lo50 = Math.min(...last50.map((b) => b.low));
   const hi50 = Math.max(...last50.map((b) => b.high));
@@ -193,7 +216,9 @@ export function computeSwingMapFromBars(symbol: string, daily: ReadonlyArray<Bar
     w1,
     d1,
     h4: h4t,
+    h1: h1t,
     alignment: alignmentOf(w1, d1, h4t),
+    meter: meterOf(w1, d1, h4t, h1t),
     resistance,
     support,
     rangePosPct: hi50 > lo50 ? (100 * (price - lo50)) / (hi50 - lo50) : 50,
