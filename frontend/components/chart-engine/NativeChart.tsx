@@ -38,7 +38,7 @@ import ProTopBar from "./ProTopBar";
 import ProLeftRail from "./ProLeftRail";
 import { DrawingHistory } from "@/lib/chart-engine/drawing/history";
 import { snapToOhlc } from "@/lib/chart-engine/drawing/snap";
-import { buildTradePlan, planAt, type TradePlan } from "@/lib/chart-engine/annotations/plan";
+import { measureWithBaselineAsync, planAt, type TradePlan } from "@/lib/chart-engine/annotations/plan";
 import { computeAnnotations } from "@/lib/chart-engine/annotations/compute";
 import { PRO_LAYERS_DEFAULT, PRO_LAYERS_CLEAN, type ChartLayers, type AnnotationResult } from "@/lib/chart-engine/annotations/types";
 import ScanOverlay from "./ScanOverlay";
@@ -1253,22 +1253,33 @@ export default function NativeChart({
     // the engine reads the chart at the price the trader sees now: the forming candle is brought up to the live quote first
     const fresh = applyLiveQuote(candles, liveQuote, timeframeMs(timeframe));
     const analysis = computeAnnotations(fresh);
-    const plan = buildTradePlan(fresh);
+    // the plan itself is instant; its measured record (a replay over the whole history, ~10 s of CPU) runs in small slices so the page never freezes
+    const basePlan = planAt(fresh);
+    let plan: TradePlan = basePlan;
+    let revealed = false;
     const reveal = () => {
+      revealed = true;
       setProState({ analysis, layers: PRO_LAYERS_DEFAULT });
       setProPlan(plan);
       proPlanRef.current = plan;
       startPulse(analysis, plan);
       recordSignal(plan);
     };
+    // the record is attached when it is ready; if the plan is already on screen it is updated in place (same plan, only the measured line is added)
+    const recordReady: Promise<void> = basePlan.state === "plan"
+      ? measureWithBaselineAsync(fresh).then((rec) => {
+          plan = { ...basePlan, record: rec };
+          if (revealed) { setProPlan(plan); proPlanRef.current = plan; }
+        }).catch(() => { /* no record: the plan card simply shows without the measured line */ })
+      : Promise.resolve();
     const viewport = viewportRef.current;
     if (!proLayout || !viewport) {
       reveal();
-      void askPragya(analysis, plan, fresh);
+      void recordReady.then(() => askPragya(analysis, plan, fresh));
       return;
     }
     setScanReady(false);
-    void askPragya(analysis, plan, fresh).finally(() => setScanReady(true));
+    void recordReady.then(() => askPragya(analysis, plan, fresh)).finally(() => setScanReady(true));
     setScan({ curves: computeScanCurves(candles, viewport, { width: dimsRef.current.width, height: dimsRef.current.height, priceAxisWidth: PRICE_AXIS_WIDTH, timeAxisHeight: TIME_AXIS_HEIGHT }), finish: reveal });
     playScanSweep(2800);
   }

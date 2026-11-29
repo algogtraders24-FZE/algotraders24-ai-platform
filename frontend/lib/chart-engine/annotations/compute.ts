@@ -24,6 +24,8 @@ export interface ComputeOptions {
   maxBars?: number;
   /** Only structure, sweeps, patterns and imbalance/order-block zones that formed within the last N candles are kept (default 120, the plan lookback), so the chart stays readable. */
   recentBars?: number;
+  /** Compute the AT24 demo layer (default true). The plan engine turns it off: it replays planAt() hundreds of times and never reads that layer. */
+  at24?: boolean;
 }
 
 interface Swing { index: number; time: number; price: number; broken: boolean }
@@ -244,7 +246,7 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     return true;
   });
 
-  const at24 = computeAt24Demo(all.length > 3000 ? all.slice(all.length - 3000) : all);
+  const at24 = opts.at24 === false ? [] : computeAt24Demo(all.length > 3000 ? all.slice(all.length - 3000) : all);
   const counts = countOf(final);
   counts.at24 = at24.length;
   return { annotations: final, at24, counts, params: { swingBars: k, atr } };
