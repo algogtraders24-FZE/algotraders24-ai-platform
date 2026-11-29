@@ -2,8 +2,9 @@
 // components/chart-engine/ProModeBar.tsx
 // Professional Mode controls for the native chart: one-click "Analyze chart", a Layers popup (per-group toggles +
 // "Clean chart"), and the expandable "Annotations detected" list. State lives in NativeChart; this is presentational.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { TradePlan } from "@/lib/chart-engine/annotations/plan";
+import { LIVE_RECORD_MIN, score100 } from "@/lib/chart-engine/signals/live-record";
 import { ANNOTATION_GROUPS, ANNOTATION_GROUP_LABELS, type AnnotationLayers, type AnnotationResult, type ChartLayers } from "@/lib/chart-engine/annotations/types";
 
 interface Props {
@@ -75,6 +76,32 @@ export function ProModeBar({ analysis, layers, onAnalyze, onToggleLayer, onClean
   );
 }
 
+interface LiveRecordView { n: number; winRate: number | null; enough: boolean; window: number }
+
+/** What setups at this score have REALLY done: the latest resolved signals of all users (target or stop reached on the candles that followed). Never a replay. */
+function LiveRecordChip({ score }: { score: number }) {
+  const [rec, setRec] = useState<LiveRecordView | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/private/signals/live-record?score=${score}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => { if (alive && j?.status === "ok") setRec(j.data as LiveRecordView); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [score]);
+  if (!rec) return null;
+  const tip = rec.enough
+    ? `Live-realized from the latest ${rec.window} resolved signals of all users: setups at this score reached the target first ${((rec.winRate ?? 0) * 100).toFixed(0)}% of the time so far. A record of what happened, not a prediction.`
+    : "Live record: the percentage is shown once enough signals at this score have been resolved on real candles. Until then it is still collecting.";
+  return (
+    <p className="mt-1 text-[12px] text-text-3" title={tip}>
+      {rec.enough
+        ? <><span className="font-semibold text-text-2">Live {((rec.winRate ?? 0) * 100).toFixed(0)}%</span> reached the target first · {rec.n} resolved at this score</>
+        : <>Live record: collecting ({rec.n} of {LIVE_RECORD_MIN} resolved at this score)</>}
+    </p>
+  );
+}
+
 interface PlanOverlayProps {
   plan: TradePlan | null;
   onExecute: (side: "buy" | "sell") => void;
@@ -117,7 +144,7 @@ export function PlanOverlay({ plan, onExecute, onClose, formatPrice, inline, sta
     <div className={shell.replace("border-border bg-ink-2/95", tint)}>
       <div className="flex items-center justify-between">
         <span className={`rounded-control px-2 py-0.5 text-[12.5px] font-semibold uppercase ${long ? "bg-green-500/15 text-green-400" : "bg-red-500/15 text-red-400"}`}>{plan.dir}</span>
-        <span className="text-[12.5px] text-text-3">Score {plan.score}/{plan.scoreMax} · R:R 1:{plan.rr}</span>
+        <span className="text-[12.5px] text-text-3" title="Signal score (0-100): the share of the confluence rules that agree. A rating of the setup, not a probability: see the live record below.">Score <span className="font-semibold text-text">{score100(plan.score, plan.scoreMax)}</span> · R:R 1:{plan.rr}</span>
         {close}
       </div>
       <div className="mt-2 border-t border-border pt-1.5">
@@ -125,11 +152,7 @@ export function PlanOverlay({ plan, onExecute, onClose, formatPrice, inline, sta
         {row("STOP", plan.stop, "text-red-400")}
         {row("TARGET", plan.target, "text-green-400")}
       </div>
-      {plan.record && (
-        <p className="mt-1 text-[12px] text-text-3">
-          Measured on this chart: {plan.record.n} trades, avg {plan.record.avgR >= 0 ? "+" : ""}{plan.record.avgR.toFixed(2)} R, {(plan.record.targetShare * 100).toFixed(0)}% reached the target first (break-even at 2R is 33%).
-        </p>
-      )}
+      <LiveRecordChip score={score100(plan.score, plan.scoreMax)} />
       <div className="mt-1.5 border-t border-border pt-1.5 text-[12px] text-text-3">
         <p className="font-semibold uppercase tracking-wide">Additional targets</p>
         <p className="mt-0.5 tabular-nums">
@@ -150,7 +173,7 @@ export function PlanOverlay({ plan, onExecute, onClose, formatPrice, inline, sta
       </button>
       {open && (
         <div className="mt-1 space-y-1.5 text-[12.5px] leading-snug text-text-3">
-          <p>{plan.source}. Confluences: {plan.confluences.join(", ") || "none"}. Score counts rules that agree; it is not a probability.</p>
+          <p>{plan.source}. Confluences: {plan.confluences.join(", ") || "none"}. {plan.score} of {plan.scoreMax} rules agree; the 0-100 score is a rating, not a probability.</p>
           <p>
             {plan.record
               ? `Same rule replayed on this chart's ${plan.record.bars} loaded candles: ${plan.record.n} trades, average ${plan.record.avgR >= 0 ? "+" : ""}${plan.record.avgR.toFixed(2)} R (±${plan.record.se.toFixed(2)}), target first in ${(plan.record.targetShare * 100).toFixed(0)} % (before spread and commission; past results do not predict future ones).`

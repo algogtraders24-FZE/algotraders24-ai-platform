@@ -151,6 +151,11 @@ import { PRO_LAYERS_CLEAN, PRO_LAYERS_DEFAULT } from "../lib/chart-engine/annota
   const now = Date.UTC(2026, 10, 22, 9, 0, 0);
   check("Range: 5D = 5 days, ALL = null, YTD = since 1 Jan", rangeSpanMs("5D", now) === 5 * 86_400_000 && rangeSpanMs("ALL", now) === null && rangeSpanMs("YTD", now) === now - Date.UTC(2026, 0, 1));
 
+  // stand-aside answers carry the trigger levels (a close above the latest swing high favours a long, below the latest swing low a short)
+  const flat = Array.from({ length: 160 }, (_, i) => { const c = 100 + Math.sin(i / 3) * 0.4; return { time: Date.UTC(2026, 10, 1) + i * 3_600_000, open: c, high: c + 0.3, low: c - 0.3, close: c + (i % 2 === 0 ? 0.05 : -0.05), volume: 1 }; });
+  const flatPlan = planAt(flat);
+  check("Stand aside on a sideways chart names the trigger levels (swing high / swing low)", flatPlan.state === "standAside" && /Triggers: a close above [\d.]+ would favour a long, a close below [\d.]+ a short/.test(flatPlan.reason));
+
   // layer presets
   check("Layers: default has sessions (LDN / NY tags) and plan on; clean keeps drawings only", PRO_LAYERS_DEFAULT.sessions === true && PRO_LAYERS_DEFAULT.plan === true && PRO_LAYERS_CLEAN.drawings === true && Object.entries(PRO_LAYERS_CLEAN).filter(([k, v]) => k !== "drawings" && v).length === 0);
 }

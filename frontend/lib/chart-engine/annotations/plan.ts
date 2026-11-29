@@ -14,7 +14,7 @@
 
 import type { ChartCandle } from "@/types/chart-data";
 import { computeAnnotations } from "./compute";
-import { ema } from "./readout";
+import { ema, rsi } from "./readout";
 import type { ZoneAnnotation } from "./types";
 
 export const PLAN_RR = 2;
@@ -72,6 +72,13 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
   const atr = res.params.atr;
   if (!(atr > 0) || candles.length < 20) return { state: "standAside", reason: "Not enough candles to read structure." };
   const last = candles[candles.length - 1];
+  // Stand-aside answers also say WHAT would change the picture (the reference chart does the same): a close beyond the latest swing high favours a long, beyond the latest swing low a short.
+  const recent20 = candles.slice(-20);
+  const swingHigh = Math.max(...recent20.map((c) => c.high));
+  const swingLow = Math.min(...recent20.map((c) => c.low));
+  const pr = (v: number) => Number(v.toPrecision(7));
+  const triggers = ` Triggers: a close above ${pr(swingHigh)} would favour a long, a close below ${pr(swingLow)} a short.`;
+  const aside = (reason: string): TradePlan => ({ state: "standAside", reason: reason + triggers });
   const breaks = res.annotations.filter((a) => a.type === "structure").sort((a, b) => (a.type === "structure" && b.type === "structure" ? a.toTime - b.toTime : 0));
   const lastBreak = breaks[breaks.length - 1];
   let bias: "bullish" | "bearish";
@@ -83,7 +90,7 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
     // no confirmed break in the loaded window: use price against its 50-bar average as a weaker bias
     const n = Math.min(50, candles.length);
     const avg = candles.slice(-n).reduce((sum, c) => sum + c.close, 0) / n;
-    if (Math.abs(last.close - avg) < 0.25 * atr) return { state: "standAside", reason: "No confirmed structure break and price sits on its 50-bar average, so there is no bias." };
+    if (Math.abs(last.close - avg) < 0.25 * atr) return aside("No confirmed structure break and price sits on its 50-bar average, so there is no bias.");
     bias = last.close > avg ? "bullish" : "bearish";
     biasText = `price ${bias === "bullish" ? "above" : "below"} its 50-bar average (no structure break yet)`;
   }
@@ -95,6 +102,10 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
 
   const closes = candles.map((c) => c.close);
   const e20 = ema(closes, 20), e50 = ema(closes, 50);
+  const rsiNow = rsi(closes, 14);
+  if (e20 !== null && e50 !== null && rsiNow !== null && last.close > Math.min(e20, e50) && last.close < Math.max(e20, e50) && rsiNow >= 45 && rsiNow <= 55) {
+    return aside(`Price is trapped between the EMA20 (${pr(e20)}) and the EMA50 (${pr(e50)}) and RSI(14) is neutral (${rsiNow.toFixed(1)}): there is no clean momentum, so entering now would be guessing the next leg.`);
+  }
   const prem = zones.find((z) => z.kind === "premium"), disc = zones.find((z) => z.kind === "discount");
   const recentSweep = res.annotations.some((a) => a.type === "marker" && a.bias === bias && a.time >= sweepWindowStart(candles));
 
@@ -119,28 +130,28 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
   let best: Cand | null = null;
   if (inside.length > 0) {
     best = build("market", last.close, inside);
-    if (!best) return { state: "standAside", reason: "The zone is too wide for a sensible stop (more than 4 ATR)." };
+    if (!best) return aside("The zone is too wide for a sensible stop (more than 4 ATR).");
   } else {
     // wait for a retest: every active zone on the retracement side of price within 3 ATR is a possible limit entry. The one with the
     // most confluences wins (ties: the nearest to price), instead of blindly taking the nearest zone.
     const side = bull ? biasZones.filter((z) => z.high < last.close) : biasZones.filter((z) => z.low > last.close);
-    if (side.length === 0) return { state: "standAside", reason: `Bias is ${bias} (${biasText}), but there is no active order block / OTE / FVG zone on the retracement side to enter from.` };
+    if (side.length === 0) return aside(`Bias is ${bias} (${biasText}), but there is no active order block / OTE / FVG zone on the retracement side to enter from.`);
     const entries = [...new Set(side.map((z) => (bull ? z.high : z.low)))].filter((e) => Math.abs(last.close - e) <= 3 * atr);
     if (entries.length === 0) {
       const nearest = side.sort((x, y) => (bull ? y.high - x.high : x.low - y.low))[0];
-      return { state: "standAside", reason: `Bias is ${bias} (${biasText}), but the nearest zone (${nearest.label}) is ${(Math.abs(last.close - (bull ? nearest.high : nearest.low)) / atr).toFixed(1)} ATR away, too far to plan an entry.` };
+      return aside(`Bias is ${bias} (${biasText}), but the nearest zone (${nearest.label}) is ${(Math.abs(last.close - (bull ? nearest.high : nearest.low)) / atr).toFixed(1)} ATR away, too far to plan an entry.`);
     }
     const cands = entries
       .map((e) => build("limit", e, biasZones.filter((z) => e >= z.low - 1e-9 && e <= z.high + 1e-9)))
       .filter((x): x is Cand => x !== null);
-    if (cands.length === 0) return { state: "standAside", reason: "The zone is too wide for a sensible stop (more than 4 ATR)." };
+    if (cands.length === 0) return aside("The zone is too wide for a sensible stop (more than 4 ATR).");
     cands.sort((x, y) => y.conf.length - x.conf.length || Math.abs(last.close - x.entry) - Math.abs(last.close - y.entry));
     best = cands[0];
   }
   const { entryType, entry, baseZones, stop, risk, conf } = best;
   const target = bull ? entry + PLAN_RR * risk : entry - PLAN_RR * risk;
   if (conf.length < minScore) {
-    return { state: "standAside", reason: `Bias is ${bias} (${biasText}) but only ${conf.length} of ${PLAN_SCORE_MAX} confluences line up${conf.length > 0 ? ` (${conf.join(", ")})` : ""}; a signal needs at least ${minScore}. No clean entry right now.` };
+    return aside(`Bias is ${bias} (${biasText}) but only ${conf.length} of ${PLAN_SCORE_MAX} confluences line up${conf.length > 0 ? ` (${conf.join(", ")})` : ""}; a signal needs at least ${minScore}. No clean entry right now.`);
   }
 
   const step = Math.pow(10, Math.floor(Math.log10(atr)) - 2); // price rounding derived from volatility (gold 0.1, EURUSD 0.000001)
