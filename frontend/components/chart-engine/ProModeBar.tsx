@@ -284,6 +284,10 @@ export function ProToolbarExtras({ layers, onLayers, onAnalyze, scanning, analyz
             </div>
           ))}
           <div className="flex items-center justify-between py-1.5 text-[14px] font-semibold text-text">
+            AT24 indicators (demo)
+            <Switch on={layers.at24} onChange={(v) => onLayers({ at24: v })} label="AT24 indicators (demo)" />
+          </div>
+          <div className="flex items-center justify-between py-1.5 text-[14px] font-semibold text-text">
             Trades
             <Switch on={layers.plan} onChange={(v) => onLayers({ plan: v })} label="Trade plan" />
           </div>
