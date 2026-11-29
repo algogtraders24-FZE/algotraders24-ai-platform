@@ -21,7 +21,7 @@ export const ANNOTATION_GROUP_LABELS: Record<AnnotationGroup, string> = {
   at24: "AT24 indicators (demo)",
 };
 
-export type ZoneKind = "fvg" | "orderBlock" | "breaker" | "premium" | "discount" | "ote" | "zonePro";
+export type ZoneKind = "fvg" | "orderBlock" | "breaker" | "premium" | "discount" | "ote" | "zonePro" | "session";
 export type Bias = "bullish" | "bearish";
 
 interface Base {
