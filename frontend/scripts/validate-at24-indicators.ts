@@ -1,6 +1,7 @@
 // Validates the AT24 demo indicators in the Pro Chart (lib/chart-engine/annotations/at24-indicators.ts) on synthetic candles.
 import { computeAt24Demo, computeExpectedRange, computeNyOpeningRange, computeRegime, computeRoundLevels, computeZonePro, squeezeState } from "../lib/chart-engine/annotations/at24-indicators";
 import { computeAnnotations } from "../lib/chart-engine/annotations/compute";
+import { measureWithBaseline, measureWithBaselineAsync } from "../lib/chart-engine/annotations/plan";
 
 let fails = 0;
 const check = (name: string, ok: boolean) => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}`); if (!ok) fails++; };
@@ -36,5 +37,11 @@ check("Zone Pro finds the fresh demand zone", computeZonePro(z).some((x) => x.bi
 const res = computeAnnotations(c);
 check("Demo layer never mixes into the plan-facing annotations", res.annotations.every((a) => a.group !== "at24") && (res.at24 ?? []).every((a) => a.group === "at24"));
 check("counts.at24 equals the demo list length", res.counts.at24 === (res.at24 ?? []).length);
-if (fails > 0) { console.log(`\n${fails} FAILED`); process.exit(1); }
-console.log("\nALL PASS");
+check("computeAnnotations({ at24: false }) skips the demo layer (the plan engine relies on it for speed)", (computeAnnotations(c, { at24: false }).at24 ?? []).length === 0);
+(async () => {
+  const sync = measureWithBaseline(c.slice(-700));
+  const asy = await measureWithBaselineAsync(c.slice(-700), 5);
+  check("Async record (sliced, keeps the page responsive) is identical to the synchronous record", JSON.stringify(sync) === JSON.stringify(asy));
+  if (fails > 0) { console.log(`\n${fails} FAILED`); process.exit(1); }
+  console.log("\nALL PASS");
+})();

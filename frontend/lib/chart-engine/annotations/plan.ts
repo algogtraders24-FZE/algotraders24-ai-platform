@@ -68,7 +68,7 @@ function sweepWindowStart(candles: ChartCandle[]): number {
 }
 
 export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE): TradePlan {
-  const res = computeAnnotations(candles);
+  const res = computeAnnotations(candles, { at24: false });
   const atr = res.params.atr;
   if (!(atr > 0) || candles.length < 20) return { state: "standAside", reason: "Not enough candles to read structure." };
   const last = candles[candles.length - 1];
@@ -164,12 +164,26 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
 
 /** Replays planAt() over history. A limit plan only counts if price actually reaches its entry within PLAN_FILL_WINDOW bars. Deterministic; null when there are too few trades to say anything. */
 export function measurePlanRecord(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE): PlanRecord | null {
+  return drain(measurePlanRecordSteps(candles, minScore));
+}
+
+/** Runs a step generator to its end and returns its result (the synchronous callers: scripts, server-side brief). */
+function drain<T>(g: Generator<void, T, void>): T {
+  for (;;) {
+    const n = g.next();
+    if (n.done) return n.value;
+  }
+}
+
+/** The same replay as measurePlanRecord, one yield per replay step so a browser can run it in slices and stay responsive. Result is identical. */
+function* measurePlanRecordSteps(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE): Generator<void, PlanRecord | null, void> {
   const total = candles.length;
   if (total < LOOKBACK + 60) return null;
   const rs: number[] = [];
   let hits = 0;
   let i = LOOKBACK;
   while (i < total - 2) {
+    yield;
     const window = candles.slice(Math.max(0, i - LOOKBACK + 1), i + 1);
     const p = planAt(window, minScore);
     if (p.state !== "plan") { i += STEP; continue; }
@@ -229,14 +243,32 @@ export function shuffledCopy(c: ChartCandle[], seed: number): ChartCandle[] {
 
 /** The record plus its luck baseline: the same rule on 3 shuffled copies of the chart. */
 export function measureWithBaseline(candles: ChartCandle[]): PlanRecord | null {
-  const rec = measurePlanRecord(candles);
+  return drain(measureWithBaselineSteps(candles));
+}
+
+function* measureWithBaselineSteps(candles: ChartCandle[]): Generator<void, PlanRecord | null, void> {
+  const rec = yield* measurePlanRecordSteps(candles);
   if (!rec) return null;
   let n = 0, sum = 0;
   for (const seed of [20261118, 20261119, 20261120]) {
-    const b = measurePlanRecord(shuffledCopy(candles, seed));
+    const b = yield* measurePlanRecordSteps(shuffledCopy(candles, seed));
     if (b) { n += b.n; sum += b.avgR * b.n; }
   }
   return n > 0 ? { ...rec, baselineAvgR: sum / n, baselineN: n } : rec;
+}
+
+/** Browser version of measureWithBaseline: the same numbers, computed in ~10 ms slices with the event loop free in between, so the chart never freezes. */
+export async function measureWithBaselineAsync(candles: ChartCandle[], sliceMs = 10): Promise<PlanRecord | null> {
+  const g = measureWithBaselineSteps(candles);
+  let sliceStart = Date.now();
+  for (;;) {
+    const n = g.next();
+    if (n.done) return n.value;
+    if (Date.now() - sliceStart >= sliceMs) {
+      await new Promise<void>((r) => setTimeout(r, 0));
+      sliceStart = Date.now();
+    }
+  }
 }
 
 /** Plan for the current chart, with the measured record attached (spread / commission NOT included). */
