@@ -609,7 +609,7 @@ export default function NativeChart({
         algoTestTrades: algoTestOverlay?.trades,
         equityCurve: algoTestOverlay?.equityCurve,
         selectedAlgoTestTradeId,
-        annotations: proRef.current.analysis?.annotations,
+        annotations: proRef.current.analysis ? [...proRef.current.analysis.annotations, ...(proRef.current.analysis.at24 ?? [])] : undefined,
         annotationLayers: proRef.current.layers,
         annotationPulse: pulseRef.current ? { phaseFor: (id: string) => pulseRef.current ? pulseRef.current.phase(id, performance.now() - pulseRef.current.start) : 0 } : null,
         planBox: proRef.current.layers.plan && proPlanRef.current && proPlanRef.current.state === "plan"

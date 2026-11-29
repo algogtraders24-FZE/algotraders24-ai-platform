@@ -105,6 +105,7 @@
     "validate:native-chart-interaction": "tsx scripts/validate-native-chart-interaction.ts",
     "validate:native-chart-drawing-tools": "tsx scripts/validate-native-chart-drawing-tools.ts",
     "validate:native-chart-indicators-phase2": "tsx scripts/validate-native-chart-indicators-phase2.ts",
+    "validate:at24-indicators": "tsx scripts/validate-at24-indicators.ts",
     "validate:chart-drawing-persistence": "tsx scripts/validate-chart-drawing-persistence.ts",
     "validate:chart-template-persistence": "tsx scripts/validate-chart-template-persistence.ts",
     "validate:chart-workspace-layout-persistence": "tsx scripts/validate-chart-workspace-layout-persistence.ts",

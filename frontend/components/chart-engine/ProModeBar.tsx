@@ -64,6 +64,7 @@ export function ProModeBar({ analysis, layers, onAnalyze, onToggleLayer, onClean
             <li>S/R levels: {c.levels}</li>
             <li>Patterns: {c.patterns}</li>
             <li>Session markers: {c.sessions}</li>
+            <li>AT24 indicators (demo): {c.at24}</li>
           </ul>
           <p className="mt-2 text-[11px] text-text-3">
             Rule set: swing size {analysis.params.swingBars} bars, ATR(14) {analysis.params.atr.toPrecision(5)}. These are descriptive structure maps of what price already did; they are not a prediction.

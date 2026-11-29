@@ -7,9 +7,9 @@
 // where price did something, not where it will go. Our own tests found no reliable directional edge in these
 // concepts, so no annotation carries a prediction.
 
-export type AnnotationGroup = "zones" | "levels" | "structure" | "pdOte" | "sessions" | "patterns";
+export type AnnotationGroup = "zones" | "levels" | "structure" | "pdOte" | "sessions" | "patterns" | "at24";
 
-export const ANNOTATION_GROUPS: readonly AnnotationGroup[] = ["zones", "levels", "structure", "pdOte", "sessions", "patterns"];
+export const ANNOTATION_GROUPS: readonly AnnotationGroup[] = ["zones", "levels", "structure", "pdOte", "sessions", "patterns", "at24"];
 
 export const ANNOTATION_GROUP_LABELS: Record<AnnotationGroup, string> = {
   zones: "Zones (OB / FVG)",
@@ -18,9 +18,10 @@ export const ANNOTATION_GROUP_LABELS: Record<AnnotationGroup, string> = {
   pdOte: "Premium / discount / OTE",
   sessions: "Sessions (London / New York)",
   patterns: "Patterns",
+  at24: "AT24 indicators (demo)",
 };
 
-export type ZoneKind = "fvg" | "orderBlock" | "breaker" | "premium" | "discount" | "ote";
+export type ZoneKind = "fvg" | "orderBlock" | "breaker" | "premium" | "discount" | "ote" | "zonePro";
 export type Bias = "bullish" | "bearish";
 
 interface Base {
@@ -61,7 +62,7 @@ export interface StructureAnnotation extends Base {
 
 export interface MarkerAnnotation extends Base {
   type: "marker";
-  kind: "sweep";
+  kind: "sweep" | "setup";
   bias: Bias;
   time: number;
   price: number;
@@ -84,7 +85,36 @@ export interface SessionAnnotation extends Base {
   time: number;
 }
 
-export type ChartAnnotation = ZoneAnnotation | LevelAnnotation | StructureAnnotation | MarkerAnnotation | PatternAnnotation | SessionAnnotation;
+/** AT24 Divergence Pro (demo): an RSI divergence between two confirmed swings; the line joins the two swing extremes. No plan, no scorecard. */
+export interface DivergenceAnnotation extends Base {
+  type: "divergence";
+  bias: Bias;
+  t1: number;
+  t2: number;
+  price1: number;
+  price2: number;
+}
+
+/** AT24 Regime Pulse (demo): a small badge in the chart corner with the current regime, trend quality and volatility rank. */
+export interface RegimeAnnotation extends Base {
+  type: "regime";
+  regime: "TREND" | "STRONG TREND" | "RANGE" | "CHOP" | "QUIET" | "MIXED";
+  er: number;
+  rank: number;
+  /** Squeeze Meter state text ("SQUEEZE ON 8 bars" / "released 2 bars ago"), empty when there is no squeeze. */
+  squeeze: string;
+}
+
+/** A labelled horizontal line from startTime to the right edge (AT24 Round Levels, Expected Range). colorKey picks the palette entry. */
+export interface HLineAnnotation extends Base {
+  type: "hline";
+  price: number;
+  startTime: number;
+  colorKey: "gold" | "aqua" | "red" | "green" | "grey";
+  dashed: boolean;
+}
+
+export type ChartAnnotation = ZoneAnnotation | LevelAnnotation | StructureAnnotation | MarkerAnnotation | PatternAnnotation | SessionAnnotation | DivergenceAnnotation | RegimeAnnotation | HLineAnnotation;
 
 export interface AnnotationCounts {
   total: number;
@@ -94,10 +124,13 @@ export interface AnnotationCounts {
   levels: number;
   patterns: number;
   sessions: number;
+  at24: number;
 }
 
 export interface AnnotationResult {
   annotations: ChartAnnotation[];
+  /** AT24 demo indicators (group "at24"). Kept apart from `annotations` on purpose: the trade plan, readout and blog charts read `annotations` and must never be influenced by the demo layer. */
+  at24?: ChartAnnotation[];
   counts: AnnotationCounts;
   /** Swing size parameter and ATR used - shown in the panel so the numbers can be re-checked. */
   params: { swingBars: number; atr: number };
@@ -106,14 +139,14 @@ export interface AnnotationResult {
 /** Which annotation groups are visible. Everything is off in "clean chart" mode. */
 export type AnnotationLayers = Record<AnnotationGroup, boolean>;
 
-export const ALL_LAYERS_ON: AnnotationLayers = { zones: true, levels: true, structure: true, pdOte: true, sessions: true, patterns: true };
-export const ALL_LAYERS_OFF: AnnotationLayers = { zones: false, levels: false, structure: false, pdOte: false, sessions: false, patterns: false };
+export const ALL_LAYERS_ON: AnnotationLayers = { zones: true, levels: true, structure: true, pdOte: true, sessions: true, patterns: true, at24: true };
+export const ALL_LAYERS_OFF: AnnotationLayers = { zones: false, levels: false, structure: false, pdOte: false, sessions: false, patterns: false, at24: false };
 
 /** Everything the Layers popup controls: the annotation groups, the on-chart trade plan box, and the user's own drawings. */
 export type ChartLayers = AnnotationLayers & { plan: boolean; drawings: boolean };
 
 /** Default after Analyze: the structure map and the plan box on; session lines and chart patterns off (they clutter the chart, one click turns them on). */
-export const PRO_LAYERS_DEFAULT: ChartLayers = { zones: true, levels: true, structure: true, pdOte: true, sessions: true, patterns: false, plan: true, drawings: true };
+export const PRO_LAYERS_DEFAULT: ChartLayers = { zones: true, levels: true, structure: true, pdOte: true, sessions: true, patterns: false, at24: false, plan: true, drawings: true };
 
 /** "Clean chart": every AI layer off, the user's own drawings stay. */
-export const PRO_LAYERS_CLEAN: ChartLayers = { zones: false, levels: false, structure: false, pdOte: false, sessions: false, patterns: false, plan: false, drawings: true };
+export const PRO_LAYERS_CLEAN: ChartLayers = { zones: false, levels: false, structure: false, pdOte: false, sessions: false, patterns: false, at24: false, plan: false, drawings: true };

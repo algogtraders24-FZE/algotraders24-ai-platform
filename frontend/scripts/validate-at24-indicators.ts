@@ -1,0 +1,40 @@
+// Validates the AT24 demo indicators in the Pro Chart (lib/chart-engine/annotations/at24-indicators.ts) on synthetic candles.
+import { computeAt24Demo, computeExpectedRange, computeNyOpeningRange, computeRegime, computeRoundLevels, computeZonePro, squeezeState } from "../lib/chart-engine/annotations/at24-indicators";
+import { computeAnnotations } from "../lib/chart-engine/annotations/compute";
+
+let fails = 0;
+const check = (name: string, ok: boolean) => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}`); if (!ok) fails++; };
+let seed = 11;
+const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+const t0 = Date.UTC(2026, 10, 16, 0, 0);
+const c: { time: number; open: number; high: number; low: number; close: number; volume: number }[] = [];
+let p = 2300;
+for (let i = 0; i < 1500; i++) {
+  const o = p, cl = p + Math.sin(i / 60) * 0.9 + (rnd() - 0.5) * 2.2;
+  c.push({ time: t0 + i * 300000, open: o, high: Math.max(o, cl) + rnd() * 0.8, low: Math.min(o, cl) - rnd() * 0.8, close: cl, volume: 1 });
+  p = cl;
+}
+const r = computeRegime(c);
+check("Regime Pulse returns a regime with ER 0..1 and rank 0..100", !!r && r.er >= 0 && r.er <= 1 && r.rank >= 0 && r.rank <= 100);
+check("Squeeze state is a string", typeof squeezeState(c) === "string");
+check("Round levels: gold uses 10/50/100 grid", computeRoundLevels(c).every((x) => Math.abs(x.price / 50 - Math.round(x.price / 50)) < 1e-6));
+check("Expected range: three finite lines", (() => { const e = computeExpectedRange(c); return e.length === 3 && e.every((x) => Number.isFinite(x.price)); })());
+check("Expected range: too little history gives nothing", computeExpectedRange(c.slice(0, 200)).length === 0);
+check("NY opening range: boxes have high >= low and start <= end", computeNyOpeningRange(c).every((z) => z.high >= z.low && (z.endTime ?? 0) >= z.startTime));
+check("Short history never throws and gives no regime, zones, divergences or setups", computeAt24Demo(c.slice(0, 20)).every((x) => x.type === "hline"));
+// a base followed by a strong impulse must create a fresh demand zone
+const z: typeof c = [];
+let q = 2000;
+for (let i = 0; i < 200; i++) {
+  const o = q; let cl: number, h: number, l: number;
+  if (i === 150) { cl = q + 12; h = cl + 0.2; l = o - 0.2; }
+  else if ([148, 149].includes(i)) { cl = q + 0.1; h = Math.max(o, cl) + 0.1; l = Math.min(o, cl) - 0.1; }
+  else { cl = q + (i % 2 ? 1 : -1); h = Math.max(o, cl) + 0.6; l = Math.min(o, cl) - 0.6; }
+  z.push({ time: t0 + i * 300000, open: o, high: h, low: l, close: cl, volume: 1 }); q = cl;
+}
+check("Zone Pro finds the fresh demand zone", computeZonePro(z).some((x) => x.bias === "bullish"));
+const res = computeAnnotations(c);
+check("Demo layer never mixes into the plan-facing annotations", res.annotations.every((a) => a.group !== "at24") && (res.at24 ?? []).every((a) => a.group === "at24"));
+check("counts.at24 equals the demo list length", res.counts.at24 === (res.at24 ?? []).length);
+if (fails > 0) { console.log(`\n${fails} FAILED`); process.exit(1); }
+console.log("\nALL PASS");
