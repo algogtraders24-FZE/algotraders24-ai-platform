@@ -16,6 +16,7 @@ import { SWING_GROUP_TITLE, SWING_INSTRUMENTS, getSwingInstrument, type SwingGro
 import { planSwing, type PlanSide } from "@/services/swing-lab/planner";
 import { swingMarketFacts, swingPlanFacts } from "@/services/swing-lab/ai-facts";
 import type { SwingScoreboard, SwingScoreRowDto } from "@/types/swing-lab";
+import type { SignalEngineBoard } from "@/types/signal-engine";
 
 type LoadState<T> = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: T };
 
@@ -406,6 +407,95 @@ function ScoreboardCard({ state }: { state: LoadState<SwingScoreboard> }) {
   );
 }
 
+const STATUS_LABEL: Record<string, string> = { open: "waiting", live: "running", target: "target hit", stop: "stop hit", expired: "time exit" };
+
+/** Signal engine: the fixed rules run every hour on the markets above; every signal is recorded when it happens and followed to its end. Forward record only. */
+function SignalRecordCard() {
+  const [state, setState] = useState<LoadState<SignalEngineBoard>>({ status: "loading" });
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/private/signal-engine/board")
+      .then((r) => r.json())
+      .then((json) => {
+        if (!alive) return;
+        setState(json?.status === "ok" ? { status: "ready", data: json.data } : { status: "error", message: "The signal record could not be loaded." });
+      })
+      .catch(() => alive && setState({ status: "error", message: "The signal record could not be loaded." }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (
+    <Card>
+      <h2 className="text-base font-semibold text-text-1">Signal engine: live forward record</h2>
+      <p className="mt-1 text-xs text-text-3">
+        Four fixed rules read the daily, 4-hour and 1-hour trend of the markets above once an hour. Every signal is saved at the moment it appears and followed on the candles that come after it, to its stop,
+        its target (2R) or a time exit after 48 hours. Nothing is edited later. Results are before spread, with a small cost allowance subtracted.
+      </p>
+      {state.status === "loading" ? <Skeleton className="mt-3 h-24 w-full" /> : null}
+      {state.status === "error" ? <p className="mt-3 text-xs text-warning">{state.message}</p> : null}
+      {state.status === "ready" ? (
+        <>
+          <p className="mt-2 text-xs text-text-2">
+            {state.data.recorded === 0 ? "Recording has started; the first signals appear when a rule fires." : `Recording since ${new Date(state.data.since as string).toISOString().slice(0, 10)}: ${state.data.recorded} signals, ${state.data.finished} finished.`}
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead>
+                <tr className="text-xs text-text-3">
+                  <th className="pb-2 pr-3 font-medium">Rule</th>
+                  <th className="pb-2 pr-3 font-medium">Finished</th>
+                  <th className="pb-2 pr-3 font-medium">Running</th>
+                  <th className="pb-2 pr-3 font-medium">Average R</th>
+                  <th className="pb-2 pr-3 font-medium">Target first</th>
+                  <th className="pb-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.data.rules.map((r) => (
+                  <tr key={r.rule} className="border-t border-border align-top" title={r.text}>
+                    <td className="py-2 pr-3 text-text-1">{r.label}</td>
+                    <td className="py-2 pr-3 text-text-2">{r.n}</td>
+                    <td className="py-2 pr-3 text-text-2">{r.running}</td>
+                    <td className="py-2 pr-3 text-text-2">{r.meanR === null ? "-" : `${r.meanR >= 0 ? "+" : ""}${r.meanR.toFixed(2)} R`}</td>
+                    <td className="py-2 pr-3 text-text-2">{r.targetPct === null ? "-" : `${r.targetPct.toFixed(0)}%`}</td>
+                    <td className={`py-2 ${VERDICT_TONE[r.verdict] ?? "text-text-3"}`}>{r.verdict === "COLLECTING" ? `Collecting (${r.n}/30)` : r.verdict}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {state.data.recent.length > 0 ? (
+            <div className="mt-4 overflow-x-auto">
+              <div className="mb-1 text-xs uppercase tracking-wide text-text-3">Latest signals</div>
+              <table className="w-full min-w-[640px] text-left text-xs">
+                <tbody>
+                  {state.data.recent.map((s) => (
+                    <tr key={s.id} className="border-t border-border">
+                      <td className="py-1.5 pr-3 text-text-3">{new Date(s.signalTime).toISOString().slice(5, 16).replace("T", " ")} UTC</td>
+                      <td className="py-1.5 pr-3 text-text-1">{getSwingInstrument(s.symbol)?.short ?? s.symbol}</td>
+                      <td className={`py-1.5 pr-3 ${s.dir === "long" ? "text-success" : "text-danger"}`}>{s.dir}</td>
+                      <td className="py-1.5 pr-3 text-text-2">{s.ruleLabel}</td>
+                      <td className="py-1.5 pr-3 text-text-2">
+                        entry {fmtPrice(s.entry)} / stop {fmtPrice(s.stop)} / target {fmtPrice(s.target)}
+                      </td>
+                      <td className="py-1.5 text-text-2">{s.netR === null ? (STATUS_LABEL[s.status] ?? s.status) : `${STATUS_LABEL[s.status] ?? s.status}, ${s.netR >= 0 ? "+" : ""}${s.netR.toFixed(2)} R`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      <p className="mt-3 text-xs text-text-3">
+        A verdict needs at least 30 finished trades and |t| of 2.58 or more; until then this is data being collected, not a result. Markets move together, so the pooled numbers count some moves more than once.
+        A recorded setup is not a prediction, advice or a promise.
+      </p>
+    </Card>
+  );
+}
+
 export default function SwingLabPage() {
   const [map, setMap] = useState<LoadState<SwingMapOverview>>({ status: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
@@ -590,6 +680,9 @@ export default function SwingLabPage() {
       <Planner row={selectedRow} prefill={prefill} />
       <div className="mt-6">
         <ScoreboardCard state={board} />
+      </div>
+      <div className="mt-6">
+        <SignalRecordCard />
       </div>
       <p className="mt-6 text-xs text-text-3">Context and arithmetic, not financial advice.</p>
     </div>
