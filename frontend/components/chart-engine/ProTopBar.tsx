@@ -7,6 +7,7 @@ import { SIGNAL_TIMEFRAMES, type SignalTimeframe } from "@/types/signal";
 import type { ChartRenderType } from "@/lib/chart-engine/types";
 import type { ChartTemplate } from "@/lib/chart-engine/templates/types";
 import { IndicatorsMenu } from "./ChartToolbar";
+import type { At24Id } from "@/lib/chart-engine/annotations/at24-indicators";
 
 const TF_LABEL: Record<SignalTimeframe, string> = { "1m": "M1", "5m": "M5", "15m": "M15", "30m": "M30", "1h": "H1", "4h": "H4", "1d": "D1", "1w": "W1" };
 
@@ -26,6 +27,8 @@ interface Props {
   onChartTypeChange: (t: ChartRenderType) => void;
   activeIndicatorKeys: ReadonlySet<string>;
   onToggleIndicator: (key: string) => void;
+  at24Selected?: ReadonlySet<At24Id>;
+  onToggleAt24?: (id: At24Id) => void;
   extra: ReactNode;
   isLive: boolean;
   onGoLive: () => void;
@@ -115,7 +118,7 @@ export default function ProTopBar(p: Props) {
         )}
       </div>
 
-      <IndicatorsMenu activeIndicatorKeys={p.activeIndicatorKeys} onToggleIndicator={p.onToggleIndicator} buttonClassName={GHOST} />
+      <IndicatorsMenu activeIndicatorKeys={p.activeIndicatorKeys} onToggleIndicator={p.onToggleIndicator} at24Selected={p.at24Selected} onToggleAt24={p.onToggleAt24} buttonClassName={GHOST} />
 
       <div className="flex-1" />
       {p.extra}

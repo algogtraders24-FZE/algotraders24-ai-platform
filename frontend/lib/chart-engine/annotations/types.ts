@@ -9,7 +9,7 @@
 
 export type AnnotationGroup = "zones" | "levels" | "structure" | "pdOte" | "sessions" | "patterns" | "at24";
 
-export const ANNOTATION_GROUPS: readonly AnnotationGroup[] = ["zones", "levels", "structure", "pdOte", "sessions", "patterns", "at24"];
+export const ANNOTATION_GROUPS: readonly AnnotationGroup[] = ["zones", "levels", "structure", "pdOte", "sessions", "patterns"];
 
 export const ANNOTATION_GROUP_LABELS: Record<AnnotationGroup, string> = {
   zones: "Zones (OB / FVG)",

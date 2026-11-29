@@ -1,5 +1,5 @@
 // Validates the AT24 demo indicators in the Pro Chart (lib/chart-engine/annotations/at24-indicators.ts) on synthetic candles.
-import { computeAt24Demo, computeExpectedRange, computeNyOpeningRange, computeRegime, computeRoundLevels, computeZonePro, squeezeState } from "../lib/chart-engine/annotations/at24-indicators";
+import { AT24_INDICATORS, at24Source, computeAt24Selected, computeAt24Demo, computeExpectedRange, computeNyOpeningRange, computeRegime, computeRoundLevels, computeZonePro, squeezeState } from "../lib/chart-engine/annotations/at24-indicators";
 import { computeAnnotations } from "../lib/chart-engine/annotations/compute";
 import { measureWithBaseline, measureWithBaselineAsync } from "../lib/chart-engine/annotations/plan";
 
@@ -34,10 +34,13 @@ for (let i = 0; i < 200; i++) {
   z.push({ time: t0 + i * 300000, open: o, high: h, low: l, close: cl, volume: 1 }); q = cl;
 }
 check("Zone Pro finds the fresh demand zone", computeZonePro(z).some((x) => x.bias === "bullish"));
-const res = computeAnnotations(c);
+const res = computeAnnotations(c, { at24: true });
 check("Demo layer never mixes into the plan-facing annotations", res.annotations.every((a) => a.group !== "at24") && (res.at24 ?? []).every((a) => a.group === "at24"));
 check("counts.at24 equals the demo list length", res.counts.at24 === (res.at24 ?? []).length);
-check("computeAnnotations({ at24: false }) skips the demo layer (the plan engine relies on it for speed)", (computeAnnotations(c, { at24: false }).at24 ?? []).length === 0);
+check("computeAnnotations skips the demo layer by default (the plan engine relies on it for speed)", (computeAnnotations(c).at24 ?? []).length === 0 && res.at24!.length > 0);
+check("Menu: computeAt24Selected returns only the chosen indicators", (() => { const a = computeAt24Selected(c, new Set(["round"])); return a.length > 0 && a.every((x) => at24Source(x) === "round"); })());
+check("Menu: every catalogue entry maps back from its own annotations", AT24_INDICATORS.every((ind) => computeAt24Selected(c, new Set([ind.id])).every((x) => at24Source(x) === ind.id)));
+check("Menu: nothing selected computes nothing", computeAt24Selected(c, new Set()).length === 0);
 (async () => {
   const sync = measureWithBaseline(c.slice(-700));
   const asy = await measureWithBaselineAsync(c.slice(-700), 5);

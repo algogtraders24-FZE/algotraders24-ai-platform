@@ -205,18 +205,47 @@ export function computeDivergencePro(c: readonly ChartCandle[]): DivergenceAnnot
   return events.slice(-d.drawN);
 }
 
-/** All three demo indicators together, for the "AT24 indicators (demo)" layer. */
-export function computeAt24Demo(c: readonly ChartCandle[]): ChartAnnotation[] {
+/** The AT24 demo indicators a trader can add one by one from the Indicators menu. */
+export type At24Id = "regime" | "zones" | "divergence" | "setup" | "round" | "expected" | "nyor";
+export const AT24_INDICATORS: readonly { id: At24Id; label: string; hint: string }[] = [
+  { id: "regime", label: "Regime Pulse", hint: "Trend / range / chop badge + squeeze state" },
+  { id: "zones", label: "Zone Pro", hint: "Fresh supply and demand zones" },
+  { id: "divergence", label: "Divergence Pro", hint: "RSI divergence lines" },
+  { id: "setup", label: "Setup Pro", hint: "Pullback and squeeze-release markers" },
+  { id: "round", label: "Round Levels", hint: "Round-number grid around price" },
+  { id: "expected", label: "Expected Range", hint: "Day open and expected high / low" },
+  { id: "nyor", label: "NY Opening Range", hint: "09:30-10:00 New York box (M30 and below)" },
+];
+
+/** Which indicator an annotation belongs to (ids are prefixed by the compute functions). */
+export function at24Source(a: ChartAnnotation): At24Id | null {
+  const id = a.id;
+  if (id.startsWith("at24-regime")) return "regime";
+  if (id.startsWith("at24-zone-")) return "zones";
+  if (id.startsWith("at24-div-")) return "divergence";
+  if (id.startsWith("at24-setup-")) return "setup";
+  if (id.startsWith("at24-rn-")) return "round";
+  if (id.startsWith("at24-er-")) return "expected";
+  if (id.startsWith("at24-nyor-")) return "nyor";
+  return null;
+}
+
+/** Only the chosen indicators (the menu adds them one by one). */
+export function computeAt24Selected(c: readonly ChartCandle[], ids: ReadonlySet<At24Id>): ChartAnnotation[] {
   const out: ChartAnnotation[] = [];
-  const regime = computeRegime(c);
-  if (regime) out.push(regime);
-  out.push(...computeZonePro(c));
-  out.push(...computeDivergencePro(c));
-  out.push(...computeSetupMarkers(c));
-  out.push(...computeRoundLevels(c));
-  out.push(...computeExpectedRange(c));
-  out.push(...computeNyOpeningRange(c));
+  if (ids.has("regime")) { const r = computeRegime(c); if (r) out.push(r); }
+  if (ids.has("zones")) out.push(...computeZonePro(c));
+  if (ids.has("divergence")) out.push(...computeDivergencePro(c));
+  if (ids.has("setup")) out.push(...computeSetupMarkers(c));
+  if (ids.has("round")) out.push(...computeRoundLevels(c));
+  if (ids.has("expected")) out.push(...computeExpectedRange(c));
+  if (ids.has("nyor")) out.push(...computeNyOpeningRange(c));
   return out;
+}
+
+/** All demo indicators together. */
+export function computeAt24Demo(c: readonly ChartCandle[]): ChartAnnotation[] {
+  return computeAt24Selected(c, new Set(AT24_INDICATORS.map((x) => x.id)));
 }
 
 // ---------- Round Levels (grid of round numbers around price; step chosen from the price size: 2000 gives 10 / 50 / 100, 1.08 gives 0.01 / 0.05 / 0.1)

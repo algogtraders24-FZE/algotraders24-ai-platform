@@ -65,7 +65,6 @@ export function ProModeBar({ analysis, layers, onAnalyze, onToggleLayer, onClean
             <li>S/R levels: {c.levels}</li>
             <li>Patterns: {c.patterns}</li>
             <li>Session markers: {c.sessions}</li>
-            <li>AT24 indicators (demo): {c.at24}</li>
           </ul>
           <p className="mt-2 text-[11px] text-text-3">
             Rule set: swing size {analysis.params.swingBars} bars, ATR(14) {analysis.params.atr.toPrecision(5)}. These are descriptive structure maps of what price already did; they are not a prediction.
@@ -306,10 +305,6 @@ export function ProToolbarExtras({ layers, onLayers, onAnalyze, scanning, analyz
               <Switch on={layers[c.key]} onChange={(v) => onLayers({ [c.key]: v })} label={c.label} />
             </div>
           ))}
-          <div className="flex items-center justify-between py-1.5 text-[14px] font-semibold text-text">
-            AT24 indicators (demo)
-            <Switch on={layers.at24} onChange={(v) => onLayers({ at24: v })} label="AT24 indicators (demo)" />
-          </div>
           <div className="flex items-center justify-between py-1.5 text-[14px] font-semibold text-text">
             Trades
             <Switch on={layers.plan} onChange={(v) => onLayers({ plan: v })} label="Trade plan" />
