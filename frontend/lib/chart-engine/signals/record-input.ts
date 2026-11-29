@@ -61,5 +61,9 @@ export function parseRecordInput(body: unknown): RecordInput {
 }
 
 const price = (n: number) => n.toPrecision(8);
-export const dedupeKeyOf = (i: RecordInput) => [i.symbol, i.timeframe, i.dir, i.entryType, price(i.entry), price(i.stop), price(i.target), i.signalTime].join("|");
+/**
+ * One setup on one candle is ONE signal. A market plan's entry is the live price, which moves between two presses of Analyze, so it is not part of the key
+ * (the stop comes from the zone and stays the same); a limit plan's entry is the zone edge and is. The target follows from the others.
+ */
+export const dedupeKeyOf = (i: RecordInput) => [i.symbol, i.timeframe, i.dir, i.entryType, i.entryType === "limit" ? price(i.entry) : "mkt", price(i.stop), i.signalTime].join("|");
 

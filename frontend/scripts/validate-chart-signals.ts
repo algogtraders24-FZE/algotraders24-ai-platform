@@ -3,6 +3,7 @@
 import { resolveOutcome, type CandleLite, type SignalForOutcome } from "../lib/chart-engine/signals/outcome";
 import { summarize } from "../lib/chart-engine/signals/stats";
 import { dedupeKeyOf, parseRecordInput } from "../lib/chart-engine/signals/record-input";
+import { LIVE_RECORD_MIN, liveRecordFor, score100 } from "../lib/chart-engine/signals/live-record";
 import { PLAN_FILL_WINDOW, PLAN_MAX_HOLD } from "../lib/chart-engine/annotations/plan";
 
 let pass = 0, fail = 0;
@@ -50,6 +51,10 @@ check("summary: too few finished trades is flagged, nothing finished gives nulls
 // --- untrusted body
 const good = { symbol: "BTCUSD", timeframe: "1h", dir: "long", entryType: "limit", entry: 59556, stop: 58943, target: 60782, rr: 2, score: 4, scoreMax: 6, confluences: ["Inside OTE (61.8-78.6 %)", "Entry in discount"], signalTime: Date.now() - 3_600_000, lastClose: 60800 };
 const throws = (b: unknown) => { try { parseRecordInput(b); return false; } catch { return true; } };
+// pressing Analyze again on the same candle must not record the same setup twice: a market plan's entry is the moving live price
+const mkt = { ...good, entryType: "market", entry: 59445, stop: 58900, target: 60535 };
+check("the same market setup on the same candle is ONE signal even when the live entry price moved", dedupeKeyOf(parseRecordInput(mkt)) === dedupeKeyOf(parseRecordInput({ ...mkt, entry: 59520, target: 60385 })));
+check("a market setup with another stop (another zone) is another signal; a limit plan at another entry is another signal", dedupeKeyOf(parseRecordInput(mkt)) !== dedupeKeyOf(parseRecordInput({ ...mkt, stop: 58800 })) && dedupeKeyOf(parseRecordInput(good)) !== dedupeKeyOf(parseRecordInput({ ...good, entry: 59400 })));
 check("a valid body is accepted", !throws(good));
 check("the dedupe key is stable for the same plan on the same candle and differs for another candle", dedupeKeyOf(parseRecordInput(good)) === dedupeKeyOf(parseRecordInput({ ...good })) && dedupeKeyOf(parseRecordInput(good)) !== dedupeKeyOf(parseRecordInput({ ...good, signalTime: good.signalTime - H })));
 check("an unknown timeframe, a bad direction or a bad symbol is refused", throws({ ...good, timeframe: "7m" }) && throws({ ...good, dir: "up" }) && throws({ ...good, symbol: "BTC USD;--" }));
@@ -57,6 +62,15 @@ check("numbers in the wrong order for the direction are refused", throws({ ...go
 check("NaN, negative and string numbers are refused", throws({ ...good, entry: Number.NaN }) && throws({ ...good, target: -1 }) && throws({ ...good, stop: "58943" }));
 check("a signalTime in the future or in the 1970s is refused", throws({ ...good, signalTime: Date.now() + 86_400_000 }) && throws({ ...good, signalTime: 5 }));
 check("confluences are capped and cleaned", (() => { const p = parseRecordInput({ ...good, confluences: ["x".repeat(500), 5, ...Array(20).fill("a")] }); return p.confluences.length === 8 && p.confluences[0].length === 80; })());
+
+
+// --- live-realized score record (what setups at a score really did)
+check("score 0-100 is the share of rules that agree", score100(4, 6) === 67 && score100(3, 6) === 50 && score100(6, 6) === 100 && score100(0, 6) === 0 && score100(1, 0) === 0);
+const mk = (score: number, status: string, n: number) => Array.from({ length: n }, () => ({ score, scoreMax: 6, status }));
+const lr = liveRecordFor([...mk(4, "target", 20), ...mk(4, "stop", 20), ...mk(3, "target", 5), ...mk(4, "open", 50), ...mk(4, "expired", 9), ...mk(4, "cancelled", 3)], 67);
+check("live record counts only resolved signals (target or stop) at THIS score", lr.n === 40 && lr.wins === 20 && lr.enough && lr.winRate === 0.5);
+check("fewer than the minimum resolved signals: no percentage, 'collecting' state", liveRecordFor(mk(4, "target", LIVE_RECORD_MIN - 1), 67).winRate === null && !liveRecordFor(mk(4, "target", LIVE_RECORD_MIN - 1), 67).enough);
+check("another score's signals never count", liveRecordFor(mk(5, "target", 100), 67).n === 0);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

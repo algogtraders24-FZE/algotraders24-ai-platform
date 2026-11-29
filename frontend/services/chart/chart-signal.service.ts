@@ -14,6 +14,7 @@ export { parseRecordInput, dedupeKeyOf };
 export type { RecordInput };
 import { isFinished, resolveOutcome, type SignalStatus } from "@/lib/chart-engine/signals/outcome";
 import { summarize, type SignalSummary } from "@/lib/chart-engine/signals/stats";
+import { LIVE_RECORD_WINDOW, liveRecordFor, type LiveRecord } from "@/lib/chart-engine/signals/live-record";
 
 export const MAX_SIGNALS_PER_USER_PER_DAY = 100;
 const MAX_ROWS_PER_RESOLVE = 60;
@@ -42,6 +43,8 @@ const view = (r: Row): SignalView => ({
   id: r.id, symbol: r.symbol, timeframe: r.timeframe, dir: r.dir, entryType: r.entryType, entry: r.entry, stop: r.stop, target: r.target, rr: r.rr,
   score: r.score, scoreMax: r.scoreMax, status: r.status as SignalStatus, resultR: r.resultR, createdAt: r.createdAt.toISOString(), closedAt: r.closedAt ? r.closedAt.toISOString() : null,
 });
+
+let liveRowsCache: { at: number; rows: { score: number; scoreMax: number; status: string }[] } | null = null;
 
 export class ChartSignalService {
   /** Stores the plan (idempotent per user + plan + candle). Returns whether a NEW signal was recorded. */
@@ -111,6 +114,36 @@ export class ChartSignalService {
       prisma.chartSignal.findMany({ where: { userId }, select: { status: true, resultR: true, rr: true } }),
     ]);
     return { signals: recent.map(view), summary: summarize(all.map((r) => ({ status: r.status as SignalStatus, resultR: r.resultR, rr: r.rr }))) };
+  }
+
+  /**
+   * What setups at a score have really done: the latest resolved signals of ALL users (target or stop reached on the candles that followed), grouped by the 0-100
+   * score. Cached for a minute (one query serves every chart).
+   */
+  async liveRecord(score: number): Promise<LiveRecord> {
+    const now = Date.now();
+    if (!liveRowsCache || now - liveRowsCache.at > 60_000) {
+      const rows = await prisma.chartSignal.findMany({
+        where: { status: { in: ["target", "stop"] } },
+        orderBy: { closedAt: "desc" },
+        take: LIVE_RECORD_WINDOW,
+        select: { score: true, scoreMax: true, status: true },
+      });
+      liveRowsCache = { at: now, rows };
+    }
+    return liveRecordFor(liveRowsCache.rows, score);
+  }
+
+  /** Cron: follows the open signals of every user (a batch at a time) so the live record keeps growing without anybody opening the page. */
+  async resolveAllOpen(maxBatches = 5): Promise<number> {
+    let changed = 0;
+    for (let i = 0; i < maxBatches; i++) {
+      const c = await this.resolveOpen({});
+      changed += c;
+      if (c === 0) break;
+    }
+    liveRowsCache = null;
+    return changed;
   }
 
   /** Platform-wide scoreboard for the admin page. */

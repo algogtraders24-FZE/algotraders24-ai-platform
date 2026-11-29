@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { planAt, PLAN_FILL_WINDOW, PLAN_MAX_HOLD, type TradePlan } from "../lib/chart-engine/annotations/plan";
 import { computeAnnotations } from "../lib/chart-engine/annotations/compute";
-import { ema } from "../lib/chart-engine/annotations/readout";
+import { ema, rsi } from "../lib/chart-engine/annotations/readout";
 import { resolveOutcome } from "../lib/chart-engine/signals/outcome";
 import type { ChartCandle } from "../types/chart-data";
 
@@ -24,7 +24,7 @@ function load(file: string): ChartCandle[] {
 }
 
 type Plan = Extract<TradePlan, { state: "plan" }>;
-interface Ctx { i: number; hourUtc: number; htfBias: "bullish" | "bearish" | null }
+interface Ctx { i: number; hourUtc: number; htfBias: "bullish" | "bearish" | null; win: ChartCandle[] }
 interface Variant { name: string; accept: (p: Plan, c: Ctx) => boolean; rr?: number; /** target at the EMA50 (mean reversion, as the reference chart does) when it gives R:R between 1 and 3; "only" skips the plan when it does not */ ema50Target?: "or2R" | "only" }
 
 const hasConf = (p: Plan, s: string) => p.confluences.some((x) => x.includes(s));
@@ -42,12 +42,17 @@ const VARIANTS: Variant[] = [
   { name: "K HTF agrees + London/NY + score>=4", accept: (p, c) => c.htfBias !== null && (p.dir === "long") === (c.htfBias === "bullish") && c.hourUtc >= 7 && c.hourUtc < 17 && p.score >= 4 },
   { name: "L baseline, RR 1.5", accept: () => true, rr: 1.5 },
   { name: "M baseline, RR 3", accept: () => true, rr: 3 },
+  // "no trade in a chop" filters, taken from how the reference chart explains its stand-aside calls (price trapped between EMA20 and EMA50, neutral RSI)
+  { name: "R skip when price is between EMA20 and EMA50", accept: (_p, c) => { const cl = c.win.map((k) => k.close); const e20 = ema(cl, 20), e50 = ema(cl, 50), px = cl[cl.length - 1]; return e20 === null || e50 === null || !(px > Math.min(e20, e50) && px < Math.max(e20, e50)); } },
+  { name: "S skip when RSI(14) is neutral (45-55)", accept: (_p, c) => { const r = rsi(c.win.map((k) => k.close)); return r === null || r < 45 || r > 55; } },
+  { name: "T skip when RSI neutral OR between the EMAs", accept: (_p, c) => { const cl = c.win.map((k) => k.close); const r = rsi(cl); const e20 = ema(cl, 20), e50 = ema(cl, 50), px = cl[cl.length - 1]; const trapped = e20 !== null && e50 !== null && px > Math.min(e20, e50) && px < Math.max(e20, e50); return !trapped && (r === null || r < 45 || r > 55); } },
+  { name: "U direction agrees with price vs EMA50 (short below it, long above it)", accept: (p, c) => { const cl = c.win.map((k) => k.close); const e50 = ema(cl, 50), px = cl[cl.length - 1]; return e50 === null || (p.dir === "long" ? px > e50 : px < e50); } },
   { name: "N target = EMA50 when R:R 1-3, else 2R", accept: () => true, ema50Target: "or2R" },
   { name: "O target = EMA50 only (skip when not usable)", accept: () => true, ema50Target: "only" },
   { name: "P EMA50 target + EMA aligned", accept: (p) => hasConf(p, "EMA20"), ema50Target: "only" },
 ];
 
-interface Trade { symbol: string; time: number; r: number; status: string }
+interface Trade { symbol: string; time: number; r: number; status: string; score?: number; dir?: string; entryType?: string }
 
 function htfBiasAt(h4: ChartCandle[], timeMs: number): "bullish" | "bearish" | null {
   // only 4h candles that were already CLOSED at this time (their open time + 4h <= timeMs)
@@ -71,7 +76,7 @@ function run(symbol: string, h1: ChartCandle[], h4: ChartCandle[], v: Variant): 
     const win = h1.slice(i - WINDOW + 1, i + 1);
     const p = planAt(win);
     if (p.state !== "plan") { i += STEP; continue; }
-    const ctx: Ctx = { i, hourUtc: new Date(h1[i].time).getUTCHours(), htfBias: v.name.startsWith("B") || v.name.startsWith("J") || v.name.startsWith("K") ? htfAt(h1[i].time + 3_600_000) : null };
+    const ctx: Ctx = { i, win, hourUtc: new Date(h1[i].time).getUTCHours(), htfBias: v.name.startsWith("B") || v.name.startsWith("J") || v.name.startsWith("K") ? htfAt(h1[i].time + 3_600_000) : null };
     if (!v.accept(p, ctx)) { i += STEP; continue; }
     let rr = v.rr ?? p.rr;
     const risk = Math.abs(p.entry - p.stop);
@@ -86,7 +91,7 @@ function run(symbol: string, h1: ChartCandle[], h4: ChartCandle[], v: Variant): 
     const future = h1.slice(i + 1, i + 1 + PLAN_FILL_WINDOW + PLAN_MAX_HOLD + 5);
     const o = resolveOutcome({ dir: p.dir, entryType: p.entryType, entry: p.entry, stop: p.stop, target, rr, signalTime: h1[i].time }, future);
     if (o.status === "open" || o.status === "live") break; // not resolved yet: the end of the data
-    if (o.status === "target" || o.status === "stop" || o.status === "expired") trades.push({ symbol, time: h1[i].time, r: o.resultR ?? 0, status: o.status });
+    if (o.status === "target" || o.status === "stop" || o.status === "expired") trades.push({ symbol, time: h1[i].time, r: o.resultR ?? 0, status: o.status, score: p.score, dir: p.dir, entryType: p.entryType });
     // no overlapping trades: continue after this one is over (or after the fill window for a signal that never filled)
     const closedAt = o.closedAt ?? (future[Math.min(future.length - 1, PLAN_FILL_WINDOW - 1)]?.time ?? h1[i].time);
     const next = h1.findIndex((c, k) => k > i && c.time >= closedAt);
@@ -111,6 +116,7 @@ const header = "variant".padEnd(48) + "ALL n".padStart(7) + " avgR(se)".padStart
 console.log(header);
 const ONLY = (process.env.ONLY ?? "").split(",").filter(Boolean);
 for (const v of VARIANTS) {
+  if (process.env.BYSCORE) break;
   if (ONLY.length > 0 && !ONLY.includes(v.name[0])) continue;
   const all: Trade[] = [];
   const oos: Trade[] = [];
@@ -123,4 +129,31 @@ for (const v of VARIANTS) {
   const a = stats(all), o = stats(oos);
   const f = (s: ReturnType<typeof stats>) => `${s.avgR >= 0 ? "+" : ""}${s.avgR.toFixed(2)}(${s.se.toFixed(2)})`;
   console.log(v.name.padEnd(48) + String(a.n).padStart(7) + f(a).padStart(15) + (a.targetShare * 100).toFixed(0).padStart(6) + " |" + String(o.n).padStart(7) + f(o).padStart(15) + (o.targetShare * 100).toFixed(0).padStart(6));
+}
+
+if (process.env.BYSCORE) {
+  // calibration table: the realized result of the baseline rule grouped by its confluence score (and by entry type)
+  const base = VARIANTS[0];
+  const all: Trade[] = [];
+  for (const d of data) all.push(...run(d.s, d.h1, d.h4, base));
+  console.log("\nBASELINE BY SCORE (all symbols, replayed on past candles)");
+  for (const sc of [3, 4, 5, 6]) {
+    const g = all.filter((t) => t.score === sc);
+    const fin = g.filter((t) => t.status !== "expired");
+    const win = fin.filter((t) => t.status === "target").length;
+    const st = stats(g);
+    console.log(`score ${sc}: n=${g.length} target-first ${(fin.length ? (win / fin.length) * 100 : 0).toFixed(0)}% avgR ${st.avgR >= 0 ? "+" : ""}${st.avgR.toFixed(2)} (se ${st.se.toFixed(2)})`);
+  }
+  for (const et of ["market", "limit"]) {
+    const g = all.filter((t) => t.entryType === et);
+    const fin = g.filter((t) => t.status !== "expired");
+    const win = fin.filter((t) => t.status === "target").length;
+    const st = stats(g);
+    console.log(`${et}: n=${g.length} target-first ${(fin.length ? (win / fin.length) * 100 : 0).toFixed(0)}% avgR ${st.avgR >= 0 ? "+" : ""}${st.avgR.toFixed(2)} (se ${st.se.toFixed(2)})`);
+  }
+  for (const dr of ["long", "short"]) {
+    const g = all.filter((t) => t.dir === dr);
+    const st = stats(g);
+    console.log(`${dr}: n=${g.length} avgR ${st.avgR >= 0 ? "+" : ""}${st.avgR.toFixed(2)} (se ${st.se.toFixed(2)})`);
+  }
 }

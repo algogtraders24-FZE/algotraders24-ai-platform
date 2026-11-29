@@ -52,6 +52,10 @@
     {
       "path": "/api/trial/v1/drip",
       "schedule": "30 8 * * *"
+    },
+    {
+      "path": "/api/private/signals/cron/resolve",
+      "schedule": "*/30 * * * *"
     }
   ],
   "regions": [
