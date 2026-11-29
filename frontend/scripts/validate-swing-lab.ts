@@ -6,6 +6,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DAY_MS, alignmentOf, atr14, meterOf, computeSwingMap, computeSwingMapFromBars, levelCandidates, nearestLevels, parseBars, parseBridgeCandles, trendOf, weeklyBars, type Bar, type RawKline } from "../services/swing-lab/compute";
+import { swingMarketFacts, swingPlanFacts } from "../services/swing-lab/ai-facts";
+import { numbersAreSupported, containsForbiddenClaim } from "../lib/ai/pragya-guard";
 import { planSwing } from "../services/swing-lab/planner";
 
 let failures = 0;
@@ -112,6 +114,20 @@ const fxH1: Bar[] = Array.from({ length: 80 }, (_, i) => bar(i * 3_600_000, 0, 1
 const fxRow1 = computeSwingMapFromBars("EURUSD", fxDaily, fxH4, fxWeekly, fxH1);
 check("map from bars: hourly trend feeds the meter, strong up", fxRow1 !== null && fxRow1.h1 === "up" && fxRow1.meter.label === "Strong up alignment" && fxRow1.alignment === "aligned up");
 check("map from bars: no hourly bars gives h1 null, row and alignment unchanged", fxRow !== null && fxRow.h1 === null && fxRow.meter.known === 3 && fxRow.alignment === "aligned up");
+
+// ---- facts for PRAGYA ----
+if (fxRow1) {
+  const facts = swingMarketFacts("EURUSD", fxRow1);
+  check("pragya facts: market facts long enough and carry the trend words and price", facts.length >= 40 && facts.includes("1-hour up") && facts.includes(fxRow1.price.toFixed(2)));
+  check("pragya facts: a rewrite using only fact numbers passes the number guard", numbersAreSupported(`Price is ${fxRow1.price.toFixed(2)} and the daily range is ${fxRow1.atrPct.toFixed(2)}% of price.`, facts).ok);
+  check("pragya facts: an invented number is caught", !numbersAreSupported("Price may reach 987.65 soon.", facts).ok);
+  check("pragya facts: our own wording is not a forbidden claim", !containsForbiddenClaim(facts));
+  const input = { account: 10000, riskPct: 1, entry: 100, stop: 99, target: 103, side: "long" as const, atrPct: 0.8, quoteToUsd: 1 };
+  const plan = planSwing(input);
+  const pf = swingPlanFacts("EURUSD", input, plan, fxRow1);
+  check("pragya facts: plan facts carry risk, size, ATR distance and R", plan.ok && pf.includes("100.00 USD") && pf.includes(plan.units.toFixed(2)) && pf.includes(`${plan.stopAtr!.toFixed(2)} ATR`) && pf.includes("3.00 R"));
+  check("pragya facts: plan without a target says so and has no R", swingPlanFacts("EURUSD", { ...input, target: null }, planSwing({ ...input, target: null }), null).includes("no target set"));
+}
 
 // ---- real data against the independent Python numbers --------------------------------------------------------------------
 interface ExpLevel { price: number; pct: number; atr: number; source: string }

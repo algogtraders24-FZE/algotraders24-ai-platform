@@ -14,6 +14,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import Skeleton from "@/components/ui/Skeleton";
 import { SWING_GROUP_TITLE, SWING_INSTRUMENTS, getSwingInstrument, type SwingGroup, type SwingLevel, type SwingMapOverview, type SwingMapRow, type SwingQuote, type SwingTrend } from "@/types/swing-lab";
 import { planSwing, type PlanSide } from "@/services/swing-lab/planner";
+import { swingMarketFacts, swingPlanFacts } from "@/services/swing-lab/ai-facts";
 import type { SwingScoreboard, SwingScoreRowDto } from "@/types/swing-lab";
 
 type LoadState<T> = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: T };
@@ -59,6 +60,35 @@ function MeterGauge({ row, large = false }: { row: SwingMapRow; large?: boolean 
       </div>
       <div className={`${large ? "mt-1 text-sm font-medium" : "text-xs"} ${tone}`}>{m.label}</div>
       {m.shortTermAgainst ? <div className="text-[10px] text-text-3">1H points against the daily trend</div> : null}
+    </div>
+  );
+}
+
+type AiState = { status: "idle" } | { status: "loading" } | { status: "ready"; text: string } | { status: "error"; message: string };
+
+/** Asks PRAGYA (measured facts only; the route enforces the claim rules, the number check and the daily cap) to explain the facts in plain words. */
+async function askPragya(symbol: string, facts: string, question: string): Promise<AiState> {
+  try {
+    const res = await fetch("/api/private/pragya/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbol, timeframe: "D1", facts, question }) });
+    const json = await res.json();
+    if (json?.status === "ok" && typeof json.data?.text === "string" && json.data.text.length > 0) return { status: "ready", text: json.data.text };
+    const code = json?.error?.code;
+    if (code === "PRO_REQUIRED") return { status: "error", message: "Your 30 free days are over. PRAGYA needs a paid plan." };
+    if (code === "RATE_LIMITED") return { status: "error", message: "Daily PRAGYA limit reached. Try again tomorrow." };
+    return { status: "error", message: "No explanation this time. The numbers above are unchanged." };
+  } catch {
+    return { status: "error", message: "PRAGYA is not available right now." };
+  }
+}
+
+function AiNote({ state }: { state: AiState }) {
+  if (state.status === "idle") return null;
+  if (state.status === "loading") return <p className="mt-2 text-xs text-text-3">PRAGYA is reading the numbers...</p>;
+  if (state.status === "error") return <p className="mt-2 text-xs text-warning">{state.message}</p>;
+  return (
+    <div className="mt-2 rounded-lg border border-border bg-surface-2 p-3 text-sm text-text-1">
+      {state.text}
+      <div className="mt-1 text-[10px] text-text-3">PRAGYA rewrites the measured numbers above. Context and education, not advice or a signal.</div>
     </div>
   );
 }
@@ -160,6 +190,7 @@ function Planner({ row, prefill }: { row: SwingMapRow | null; prefill: Prefill |
   const [stop, setStop] = useState("");
   const [target, setTarget] = useState("");
   const [rate, setRate] = useState("1");
+  const [ai, setAi] = useState<AiState>({ status: "idle" });
 
   useEffect(() => {
     if (!prefill) return;
@@ -169,6 +200,10 @@ function Planner({ row, prefill }: { row: SwingMapRow | null; prefill: Prefill |
     setTarget(prefill.target === null ? "" : String(prefill.target));
     setRate(prefill.rate === null ? "" : String(Number(prefill.rate.toPrecision(7))));
   }, [prefill]);
+
+  useEffect(() => {
+    setAi({ status: "idle" });
+  }, [row?.symbol, prefill]);
 
   const inst = prefill ? getSwingInstrument(prefill.symbol) : undefined;
   const quote = inst?.quote ?? "USD";
@@ -181,6 +216,19 @@ function Planner({ row, prefill }: { row: SwingMapRow | null; prefill: Prefill |
 
   const filled = entry.trim() !== "" && stop.trim() !== "";
   const lots = inst?.lotUnits && plan.ok ? plan.units / inst.lotUnits : null;
+  const rowOfInst = row && inst && row.symbol === inst.symbol ? row : null;
+  const explainMarket = async () => {
+    if (!row) return;
+    const name = getSwingInstrument(row.symbol)?.short ?? row.symbol;
+    setAi({ status: "loading" });
+    setAi(await askPragya(name, swingMarketFacts(name, row), "Explain in plain words what this map shows for this market: how the timeframes line up, how far the nearest levels are, and what the trader may want to wait for."));
+  };
+  const checkPlan = async () => {
+    if (!plan.ok || !inst) return;
+    setAi({ status: "loading" });
+    const input = { account: num(account), riskPct: num(riskPct), entry: num(entry), stop: num(stop), target: target.trim() === "" ? null : num(target), side };
+    setAi(await askPragya(inst.short, swingPlanFacts(inst.short, input, plan, rowOfInst), "Check this plan: is the stop sensible against the daily range, what does the reward to risk look like, and what should the trader double check before using it?"));
+  };
   return (
     <Card>
       <h2 className="text-base font-semibold text-text-1">Swing position planner{inst ? ` - ${inst.short}` : ""}</h2>
@@ -192,6 +240,11 @@ function Planner({ row, prefill }: { row: SwingMapRow | null; prefill: Prefill |
           <div className="text-xs uppercase tracking-wide text-text-3">Alignment meter</div>
           <div className="mt-1">
             <MeterGauge row={row} large />
+          </div>
+          <div className="mt-2">
+            <Button type="button" variant="secondary" onClick={explainMarket} disabled={ai.status === "loading"}>
+              Explain this market
+            </Button>
           </div>
           <p className="mt-1 text-xs text-text-3">Entry timing view (1H and 4H against the daily and weekly trend). Context, not a signal; the 1H part is not measured on the scoreboard yet.</p>
         </div>
@@ -266,6 +319,14 @@ function Planner({ row, prefill }: { row: SwingMapRow | null; prefill: Prefill |
           </div>
         </div>
       ) : null}
+      {filled && plan.ok && inst ? (
+        <div className="mt-3">
+          <Button type="button" variant="secondary" onClick={checkPlan} disabled={ai.status === "loading"}>
+            Ask PRAGYA to check this plan
+          </Button>
+        </div>
+      ) : null}
+      <AiNote state={ai} />
       <p className="mt-3 text-xs text-text-3">
         Arithmetic only, with the account in USD: it ignores spread, swap, commission and slippage, and a stop can fill worse than its price in a fast market. A broker&apos;s contract sizes differ,
         so check the lot value on your own platform before you trade.
