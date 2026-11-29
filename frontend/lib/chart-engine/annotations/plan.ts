@@ -21,6 +21,14 @@ export const PLAN_RR = 2;
 /** Bars a limit entry may wait for its fill, and bars a live trade is held before it is marked to market (shared by the replay and by recorded signals). */
 export const PLAN_MAX_HOLD = 48;
 const STOP_BUFFER_ATR = 0.25;
+// Break-of-structure retest (the setup the reference chart takes after a fresh break). All distances in ATR, fixed (not tuned).
+const BOS_FRESH_BARS = 12; // the break must be this recent
+const BOS_RETEST_TOL_ATR = 0.3; // price within this of the broken level = at the retest (market entry)
+const BOS_MAX_WAIT_ATR = 2; // a limit entry at the broken level is planned only when price is within this distance
+const BOS_ENTRY_BUFFER_ATR = 0.1; // the limit sits just beyond the broken level, not exactly on it
+const BOS_STOP_BUFFER_ATR = 0.05;
+const BOS_MAX_RISK_ATR = 3;
+const BOS_LEG_BARS = 10; // the leg that built the broken swing: its extreme (beyond the sweep) is the stop
 const LOOKBACK = 120;
 const STEP = 3;
 export const PLAN_FILL_WINDOW = 24;
@@ -109,22 +117,82 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
   const prem = zones.find((z) => z.kind === "premium"), disc = zones.find((z) => z.kind === "discount");
   const recentSweep = res.annotations.some((a) => a.type === "marker" && a.bias === bias && a.time >= sweepWindowStart(candles));
 
+  /** The confluence rules that agree for an entry price (shared by the zone-retest and the break-retest entry models). */
+  const confluencesFor = (entry: number, baseZones: ZoneAnnotation[], dirBull: boolean, dirBias: "bullish" | "bearish", sweepSameDir: boolean): string[] => {
+    const conf: string[] = [];
+    if (baseZones.some((z) => z.kind === "orderBlock" || z.kind === "breaker")) conf.push(dirBull ? "Demand order block" : "Supply order block");
+    if (zones.some((z) => z.kind === "ote" && z.bias === dirBias && entry >= z.low && entry <= z.high)) conf.push("Inside OTE (61.8-78.6 %)");
+    if (baseZones.some((z) => z.kind === "fvg") || zones.some((z) => z.kind === "fvg" && z.bias === dirBias && entry >= z.low && entry <= z.high)) conf.push("Overlaps a fair value gap");
+    if (dirBull && disc && entry <= disc.high) conf.push("Entry in discount");
+    if (!dirBull && prem && entry >= prem.low) conf.push("Entry in premium");
+    if (sweepSameDir) conf.push("Liquidity sweep in the same direction");
+    if (e20 !== null && e50 !== null && (dirBull ? e20 > e50 : e20 < e50)) conf.push("EMA20 / EMA50 trend aligned");
+    return conf;
+  };
+
   /** Geometry + confluences for one possible entry. Returns null when the stop would be absurdly wide. */
   const build = (entryType: "market" | "limit", entry: number, baseZones: ZoneAnnotation[]) => {
     const farEdge = bull ? Math.min(...baseZones.map((z) => z.low)) : Math.max(...baseZones.map((z) => z.high));
     const stop = bull ? farEdge - STOP_BUFFER_ATR * atr : farEdge + STOP_BUFFER_ATR * atr;
     const risk = Math.abs(entry - stop);
     if (!(risk > 0) || risk > 4 * atr) return null;
-    const conf: string[] = [];
-    if (baseZones.some((z) => z.kind === "orderBlock" || z.kind === "breaker")) conf.push(bull ? "Demand order block" : "Supply order block");
-    if (zones.some((z) => z.kind === "ote" && z.bias === bias && entry >= z.low && entry <= z.high)) conf.push("Inside OTE (61.8-78.6 %)");
-    if (baseZones.some((z) => z.kind === "fvg") || zones.some((z) => z.kind === "fvg" && z.bias === bias && entry >= z.low && entry <= z.high)) conf.push("Overlaps a fair value gap");
-    if (bull && disc && entry <= disc.high) conf.push("Entry in discount");
-    if (!bull && prem && entry >= prem.low) conf.push("Entry in premium");
-    if (recentSweep) conf.push("Liquidity sweep in the same direction");
-    if (e20 !== null && e50 !== null && (bull ? e20 > e50 : e20 < e50)) conf.push("EMA20 / EMA50 trend aligned");
+    const conf = confluencesFor(entry, baseZones, bull, bias, recentSweep);
     return { entryType, entry, baseZones, stop, risk, conf };
   };
+
+  // Break-of-structure retest: after a FRESH break, with momentum behind it (price beyond the EMA50 on that side and not trapped between the EMAs, RSI on that side
+  // of 50), enter at the retest of the broken level; the stop goes beyond the leg that built the broken swing, the target is the next real level (support /
+  // resistance) with a reward of 1 to 3 times the risk, otherwise 2R. It is checked first: a fresh break outranks an older zone.
+  if (lastBreak && lastBreak.type === "structure") {
+    const brk = lastBreak;
+    const longB = brk.bias === "bullish";
+    const level = brk.price;
+    const barsSince = candles.filter((c) => c.time > brk.toTime).length;
+    const onSide = longB ? last.close >= level - BOS_RETEST_TOL_ATR * atr : last.close <= level + BOS_RETEST_TOL_ATR * atr;
+    const trappedEma = e20 !== null && e50 !== null && last.close > Math.min(e20, e50) && last.close < Math.max(e20, e50);
+    const momentum = e50 !== null && rsiNow !== null && !trappedEma && (longB ? last.close > e50 && rsiNow >= 50 : last.close < e50 && rsiNow <= 50);
+    if (barsSince <= BOS_FRESH_BARS && onSide && momentum) {
+      const dist = Math.abs(last.close - level);
+      const limitEntry = longB ? level + BOS_ENTRY_BUFFER_ATR * atr : level - BOS_ENTRY_BUFFER_ATR * atr;
+      const atRetest = dist <= BOS_RETEST_TOL_ATR * atr || (longB ? limitEntry >= last.close : limitEntry <= last.close);
+      if (atRetest || dist <= BOS_MAX_WAIT_ATR * atr) {
+        const entryType: "market" | "limit" = atRetest ? "market" : "limit";
+        const entry = atRetest ? last.close : limitEntry;
+        const fromIdx = candles.findIndex((c) => c.time >= brk.fromTime);
+        const leg = candles.slice(Math.max(0, (fromIdx < 0 ? candles.length - 1 : fromIdx) - BOS_LEG_BARS), (fromIdx < 0 ? candles.length : fromIdx + 1));
+        const extreme = longB ? Math.min(...leg.map((c) => c.low)) : Math.max(...leg.map((c) => c.high));
+        const stop = longB ? extreme - BOS_STOP_BUFFER_ATR * atr : extreme + BOS_STOP_BUFFER_ATR * atr;
+        const risk = Math.abs(entry - stop);
+        if (risk > 0 && risk <= BOS_MAX_RISK_ATR * atr && (longB ? stop < entry : stop > entry)) {
+          const levels = res.annotations.flatMap((a) => (a.type === "level" ? [a.price] : []));
+          const next = levels
+            .filter((v) => (longB ? v > entry : v < entry))
+            .map((v) => ({ v, rr: Math.abs(v - entry) / risk }))
+            .filter((x) => x.rr >= 1 && x.rr <= 3)
+            .sort((x, y) => x.rr - y.rr)[0];
+          const target = next ? next.v : longB ? entry + PLAN_RR * risk : entry - PLAN_RR * risk;
+          const rr = Math.round((Math.abs(target - entry) / risk) * 100) / 100;
+          const sweepSame = res.annotations.some((a) => a.type === "marker" && a.bias === brk.bias && a.time >= sweepWindowStart(candles));
+          const conf = confluencesFor(entry, [], longB, brk.bias, sweepSame);
+          const stepB = Math.pow(10, Math.floor(Math.log10(atr)) - 2);
+          const rndB = (v: number) => Math.round(v / stepB) * stepB;
+          return {
+            state: "plan",
+            dir: longB ? "long" : "short",
+            entryType,
+            entry: rndB(entry), stop: rndB(stop), target: rndB(target),
+            rr,
+            score: conf.length,
+            scoreMax: PLAN_SCORE_MAX,
+            confluences: conf,
+            source: `Break-of-structure retest: the ${brk.kind} ${brk.bias} at ${pr(level)} is ${barsSince} bar${barsSince === 1 ? "" : "s"} old and momentum agrees (price ${longB ? "above" : "below"} the EMA50, RSI ${rsiNow?.toFixed(0)}); ${entryType === "market" ? "price is at the retest of the broken level" : `limit entry at the retest of the broken level (${(dist / atr).toFixed(1)} ATR from price)`}; stop beyond the leg that built the break; target ${next ? "at the next support / resistance level" : "at 2R (no level in range)"}`,
+            record: null,
+            ...(e50 !== null ? { ema50: rndB(e50) } : {}),
+          };
+        }
+      }
+    }
+  }
 
   type Cand = NonNullable<ReturnType<typeof build>>;
   let best: Cand | null = null;
@@ -219,7 +287,7 @@ function* measurePlanRecordSteps(candles: ChartCandle[], minScore: number = PLAN
       // on the bar a limit order fills, the order of high and low inside the bar is unknown: the target is only credited from the next bar (conservative)
       const tgtHit = !(p.entryType === "limit" && j === start) && (long ? c.high >= p.target : c.low <= p.target);
       if (stopHit) { r = -1; break; }
-      if (tgtHit) { r = PLAN_RR; hits++; break; }
+      if (tgtHit) { r = p.rr; hits++; break; }
     }
     if (r === null) {
       const endIdx = Math.min(total - 1, start + PLAN_MAX_HOLD);
