@@ -31,7 +31,10 @@ export interface ComputeOptions {
 interface Swing { index: number; time: number; price: number; broken: boolean }
 
 const MAX_OB = 2;
-const MAX_FVG = 2;
+const MAX_FVG = 4;
+/** Support / resistance levels: swing clusters with at least this many touches, the nearest MAX_LEVELS of them. */
+const MIN_LEVEL_TOUCHES = 3;
+const MAX_LEVELS = 6;
 const MAX_STRUCTURE = 2;
 const MAX_SWEEPS = 1;
 const MAX_SESSIONS = 2;
@@ -62,8 +65,6 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
   const highs: Swing[] = [];
   const lows: Swing[] = [];
   let trend: "bullish" | "bearish" | null = null;
-  // the leg of the latest structure break: from the extreme that built the broken swing (wicks included, a sweep counts) to the level that was broken
-  let breakLeg: { hi: number; lo: number } | null = null;
   let id = 0;
   const obs: { z: ZoneAnnotation; idx: number }[] = [];
 
@@ -93,7 +94,6 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     if (lastHigh && !lastHigh.broken && c[i].close > lastHigh.price && i > lastHigh.index) {
       const kind = trend === "bearish" ? "CHoCH" : "BOS";
       lastHigh.broken = true; trend = "bullish";
-      breakLeg = lastLow ? { hi: lastHigh.price, lo: Math.min(lastLow.price, ...c.slice(lastLow.index, i + 1).map((x) => x.low)) } : null;
       out.push({ id: `st${id++}`, type: "structure", group: "structure", kind, bias: "bullish", fromTime: lastHigh.time, toTime: T(i), price: lastHigh.price, label: kind });
       // bullish order block: last bearish candle before the break, searched back to the last swing low
       const stop = lastLow ? lastLow.index : Math.max(0, i - 30);
@@ -106,7 +106,6 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     } else if (lastLow && !lastLow.broken && c[i].close < lastLow.price && i > lastLow.index) {
       const kind = trend === "bullish" ? "CHoCH" : "BOS";
       lastLow.broken = true; trend = "bearish";
-      breakLeg = lastHigh ? { hi: Math.max(lastHigh.price, ...c.slice(lastHigh.index, i + 1).map((x) => x.high)), lo: lastLow.price } : null;
       out.push({ id: `st${id++}`, type: "structure", group: "structure", kind, bias: "bearish", fromTime: lastLow.time, toTime: T(i), price: lastLow.price, label: kind });
       const stop = lastHigh ? lastHigh.index : Math.max(0, i - 30);
       for (let j = i - 1; j >= stop; j--) {
@@ -158,27 +157,15 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     // The dealing range follows the leg that made the latest structure break: after a bullish break it runs from the last swing low up to the
     // highest high since (the running extreme, even if not yet confirmed as a swing); after a bearish break, from the last swing high down to
     // the lowest low since. So the OTE retraces the impulse that matches the bias. With no break yet, the last two confirmed swings are used.
-    let hi = lastHigh.price, lo = lastLow.price;
-    let legUpOverride: boolean | null = null;
-    if (breakLeg && trend !== null && breakLeg.hi > breakLeg.lo) {
-      // the reference chart's range: the leg that made the latest break, ending at the level that was broken (not at the running extreme after it)
-      hi = breakLeg.hi;
-      lo = breakLeg.lo;
-      legUpOverride = trend === "bullish";
-    } else if (trend === "bullish") {
-      hi = Math.max(lastHigh.price, ...c.slice(lastLow.index).map((x) => x.high));
-      legUpOverride = true;
-    } else if (trend === "bearish") {
-      lo = Math.min(lastLow.price, ...c.slice(lastHigh.index).map((x) => x.low));
-      legUpOverride = false;
-    }
+    // the dealing range is the last confirmed swing low and swing high (the reference chart's ranges are exactly such pairs)
+    const hi = lastHigh.price, lo = lastLow.price;
     const r = hi - lo;
     if (r > 0) {
       const start = Math.min(lastHigh.time, lastLow.time);
       const mid = lo + r / 2;
       out.push({ id: `pd${id++}`, type: "zone", group: "pdOte", kind: "premium", bias: null, startTime: start, endTime: null, low: mid, high: hi, label: "Premium" });
       out.push({ id: `pd${id++}`, type: "zone", group: "pdOte", kind: "discount", bias: null, startTime: start, endTime: null, low: lo, high: mid, label: "Discount" });
-      const legUp = legUpOverride ?? lastHigh.index > lastLow.index;
+      const legUp = lastHigh.index > lastLow.index;
       out.push(legUp
         ? { id: `ot${id++}`, type: "zone", group: "pdOte", kind: "ote", bias: "bullish", startTime: start, endTime: null, low: hi - 0.786 * r, high: hi - 0.618 * r, label: "OTE" }
         : { id: `ot${id++}`, type: "zone", group: "pdOte", kind: "ote", bias: "bearish", startTime: start, endTime: null, low: lo + 0.618 * r, high: lo + 0.786 * r, label: "OTE" });
@@ -194,8 +181,8 @@ export function computeAnnotations(all: ChartCandle[], opts: ComputeOptions = {}
     else clusters.push({ sum: s.price, n: 1, first: s.time });
   }
   const last = c[c.length - 1].close;
-  clusters.filter((x) => x.n >= 2)
-    .sort((a, b) => Math.abs(a.sum / a.n - last) - Math.abs(b.sum / b.n - last)).slice(0, 3)
+  clusters.filter((x) => x.n >= MIN_LEVEL_TOUCHES)
+    .sort((a, b) => Math.abs(a.sum / a.n - last) - Math.abs(b.sum / b.n - last)).slice(0, MAX_LEVELS)
     .forEach((x) => out.push({ id: `sr${id++}`, type: "level", group: "levels", price: x.sum / x.n, touches: x.n, startTime: x.first, label: `S/R ×${x.n}` }));
 
   // double top / bottom (most recent pair)
