@@ -1,5 +1,6 @@
 // scripts/validate-chart-annotations.ts - hand-worked fixtures for the Professional Mode annotation engine.
 // Run: npx tsx scripts/validate-chart-annotations.ts
+import { readFileSync } from "node:fs";
 import { computeAnnotations } from "../lib/chart-engine/annotations/compute";
 import type { ChartCandle } from "../types/chart-data";
 
@@ -64,6 +65,20 @@ const quickCloses = [100, 101, 102, 103, 105, 110, 106, 104, 103, 102, 104, 106,
 for (let k = 1; k <= 12; k++) quickCloses.push(117 - k * 2.2);
 const quickOut = buildTradePlan(build(quickCloses));
 check("Momentum leads: no LONG plan after a quick drop below both EMAs", !(quickOut.state === "plan" && quickOut.dir === "long"), JSON.stringify(quickOut));
+// Real data regression (XAUUSD H1, 2026-11-30): a fresh bearish CHoCH at 3646.28 with price at the EMA50, then a drop. The engine must give a SHORT retest plan with a sane stop
+// (beyond the consolidation since the break, not beyond the whole 3704 leg) at 13:25 and still after the drop; before: stand-aside because of a 0.3-point EMA edge and a 3.3 ATR stop.
+{
+  const rows = readFileSync("scripts/fixtures/xau-h1-2026-11-30.csv", "utf8").split(String.fromCharCode(10)).filter((l) => l.trim().length > 0).map((l) => l.trim().split(",").map(Number));
+  const xau = rows.map((r) => ({ time: r[0] * 1000, open: r[1], high: r[2], low: r[3], close: r[4], volume: 0 }));
+  const noon = xau.slice(0, xau.length - 1).map((c) => ({ ...c })); // up to the 13:00 bar, price ~3632 (the 13:25 view)
+  noon[noon.length - 1].close = 3632; noon[noon.length - 1].low = Math.min(noon[noon.length - 1].low, 3632);
+  for (const [label, series] of [["13:25 view", noon], ["after the drop", xau]] as const) {
+    const pl = planAt(series);
+    const ok = pl.state === "plan" && pl.dir === "short" && pl.entry > 3635 && pl.entry < 3650 && pl.stop > pl.entry && pl.stop < 3665 && pl.target < pl.entry && pl.rr >= 1.5;
+    check(`Real XAU regression (${label}): SHORT retest plan with a consolidation stop`, ok, JSON.stringify(pl));
+  }
+}
+
 // range consistency: premium / discount follow the last confirmed swing pair
 const rS = computeAnnotations(f1);
 const pd = rS.annotations.filter((a) => a.type === "zone" && (a.kind === "premium" || a.kind === "discount"));
