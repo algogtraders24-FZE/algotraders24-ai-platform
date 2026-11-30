@@ -38,6 +38,8 @@ const EMA_RETEST_MAX_WAIT_ATR = 3;
 const EMA_STOP_BARS = 6; // the minor swing: highest high (lowest low) of the last bars
 const EMA_STOP_BUFFER_ATR = 0.25;
 const EMA_MAX_RISK_ATR = 3;
+// The next real level is used as the target only if it gives at least this reward / risk (the reference chart's plans are all 1.8R or better); nearer levels are skipped, otherwise 2R.
+const MIN_TARGET_RR = 1.5;
 const TARGET_SWING_BARS = 24; // "the recent local low / high"
 const BOS_LEG_BARS = 10; // the leg that built the broken swing: its extreme (beyond the sweep) is the stop
 const LOOKBACK = 120;
@@ -143,7 +145,7 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
   const recentSweep = res.annotations.some((a) => a.type === "marker" && a.bias === bias && a.time >= sweepWindowStart(candles));
 
   /**
-   * The target is the next real level beyond the entry in the profit direction (a support / resistance level, the recent local high / low, the EMA50) with a reward of 1 to 3 times
+   * The target is the next real level beyond the entry in the profit direction (a support / resistance level, the recent local high / low, the EMA50) with a reward of 1.5 to 3 times
    * the risk, as the reference chart sets its targets; if none is in range the target is 2R. The reward / risk is the real one.
    */
   const structuralTarget = (entry: number, risk: number, long: boolean): { target: number; rr: number; note: string } => {
@@ -154,7 +156,7 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
     const next = refs
       .filter((v) => (long ? v > entry : v < entry))
       .map((v) => ({ v, rr: Math.abs(v - entry) / risk }))
-      .filter((x) => x.rr >= 1 && x.rr <= 3)
+      .filter((x) => x.rr >= MIN_TARGET_RR && x.rr <= 3)
       .sort((x, y) => x.rr - y.rr)[0];
     if (next) return { target: next.v, rr: Math.round(next.rr * 100) / 100, note: "at the next real level" };
     return { target: long ? entry + PLAN_RR * risk : entry - PLAN_RR * risk, rr: PLAN_RR, note: "at 2R (no level in range)" };
