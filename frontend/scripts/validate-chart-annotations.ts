@@ -53,8 +53,19 @@ check("Deterministic output", JSON.stringify(computeAnnotations(f1)) === JSON.st
 // Degenerate input
 check("Short input returns empty", computeAnnotations(f1.slice(0, 5)).annotations.length === 0);
 
+// Stale bias: a bullish break that is old and then reversed by a steady decline below the EMAs (RSI < 50) must never give a LONG plan (momentum leads).
+const staleCloses = [...[100, 101, 102, 103, 105, 110, 106, 104, 103, 102, 104, 106, 108, 112, 111, 113, 114, 115, 116, 117]];
+for (let k = 1; k <= 45; k++) staleCloses.push(117 - k * 0.9);
+const fStale = build(staleCloses);
+const staleOut = buildTradePlan(fStale);
+check("Stale bias: no LONG plan after a long decline below the EMAs", !(staleOut.state === "plan" && staleOut.dir === "long"), JSON.stringify(staleOut));
+// range consistency: premium / discount follow the last confirmed swing pair
+const rS = computeAnnotations(f1);
+const pd = rS.annotations.filter((a) => a.type === "zone" && (a.kind === "premium" || a.kind === "discount"));
+check("Premium/discount span the last swing low..high (101.5..110.5)", pd.length === 2 && pd.every((z) => z.type === "zone" && z.low >= 101.5 - 1e-9 && z.high <= 110.5 + 1e-9), JSON.stringify(pd));
+
 // Plan: after the bullish BOS, price retests the demand OB (101.5-103.5) -> long plan with measurable risk.
-import { planAt, PLAN_RR, buildTradePlan } from "../lib/chart-engine/annotations/plan";
+import { planAt, buildTradePlan } from "../lib/chart-engine/annotations/plan";
 {
   const f5 = build([100, 101, 102, 103, 105, 110, 106, 104, 103, 102, 104, 106, 108, 112, 111, 113, 114, 115, 116, 117, 110, 105, 103]);
   const p = planAt(f5, 1);
@@ -62,12 +73,12 @@ import { planAt, PLAN_RR, buildTradePlan } from "../lib/chart-engine/annotations
   if (p.state === "plan") {
     check("Plan: entry = last close 103", p.entry === 103);
     check("Plan: stop below the OB low 101.5", p.stop < 101.5);
-    check("Plan: target = entry + 2 x risk", Math.abs(p.target - (p.entry + PLAN_RR * (p.entry - p.stop))) < 0.5);
+    check("Plan: target consistent with the real R:R (1 to 3R)", p.rr >= 1 && p.rr <= 3 && Math.abs(p.target - (p.entry + p.rr * (p.entry - p.stop))) < 0.5);
     check("Plan: score counts confluences, max 5", p.score >= 1 && p.score <= p.scoreMax, String(p.score));
   }
   const lim = planAt(f1, 1); // price above the zones: a limit plan at the nearest bullish zone on the way back down
   check("Plan: limit entry below price when price is away from the zone", lim.state === "plan" && lim.entryType === "limit" && lim.dir === "long" && lim.entry < 117, JSON.stringify(lim));
-  if (lim.state === "plan") check("Plan: limit plan stop below entry, target = entry + 2 x risk", lim.stop < lim.entry && Math.abs(lim.target - (lim.entry + PLAN_RR * (lim.entry - lim.stop))) < 0.5);
+  if (lim.state === "plan") check("Plan: limit plan stop below entry, target consistent with real R:R", lim.stop < lim.entry && lim.rr >= 1 && lim.rr <= 3 && Math.abs(lim.target - (lim.entry + lim.rr * (lim.entry - lim.stop))) < 0.5);
   const far = build([100, 101, 102, 103, 105, 110, 106, 104, 103, 102, 104, 106, 108, 112, 111, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140]);
   const aside = planAt(far);
   check("Plan: stand aside when the nearest zone is more than 3 ATR away", aside.state === "standAside", JSON.stringify(aside));
