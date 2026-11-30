@@ -88,7 +88,22 @@ function sweepWindowStart(candles: ChartCandle[]): number {
   return candles[Math.max(0, candles.length - 15)].time;
 }
 
+/**
+ * A plan must still be open: its target has to lie beyond the current price in the profit direction. A limit plan whose target is already behind price (price has moved through it)
+ * is a setup that played out, not a plan, so it is not offered (the chart already marks such a plan "out of date").
+ */
 export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE): TradePlan {
+  const p = planCore(candles, minScore);
+  if (p.state !== "plan" || candles.length === 0) return p;
+  const price = candles[candles.length - 1].close;
+  const behind = p.dir === "long" ? p.target <= price : p.target >= price;
+  if (behind) {
+    return { state: "standAside", reason: `The ${p.dir} setup near ${p.entry} has already played out: price (${price}) is beyond its target (${p.target}). No clean entry right now.` };
+  }
+  return p;
+}
+
+function planCore(candles: ChartCandle[], minScore: number): TradePlan {
   const res = computeAnnotations(candles, { at24: false });
   const atr = res.params.atr;
   if (!(atr > 0) || candles.length < 20) return { state: "standAside", reason: "Not enough candles to read structure." };
