@@ -28,8 +28,6 @@ const BOS_MAX_WAIT_ATR = 2; // a limit entry at the broken level is planned only
 const BOS_ENTRY_BUFFER_ATR = 0.1; // the limit sits just beyond the broken level, not exactly on it
 const BOS_STOP_BUFFER_ATR = 0.05;
 const BOS_MAX_RISK_ATR = 3;
-// A bias that rests on a break older than this many bars is dropped when momentum has turned (price on the other side of the EMA50 and RSI on that side of 50).
-const BIAS_STALE_BARS = 24;
 // Moving-average retest: price beyond both EMAs with momentum; entry at the retest of the EMA cluster (the reference chart sells the retest of EMA20/EMA50).
 const EMA_RETEST_TOL_ATR = 0.3;
 const EMA_RETEST_MAX_WAIT_ATR = 3;
@@ -114,15 +112,17 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
     bias = last.close > avg ? "bullish" : "bearish";
     biasText = `price ${bias === "bullish" ? "above" : "below"} its 50-bar average (no structure break yet)`;
   }
-  // A break that is old AND has been reversed by momentum (price on the other side of the EMA50, RSI on that side of 50) no longer sets the bias: momentum leads.
+  // Momentum leads: when price is beyond BOTH EMAs against the break's bias and RSI is on that side of 50, the break no longer sets the bias (age does not matter).
   let momentumLed = false;
-  if (lastBreak && lastBreak.type === "structure" && e50 !== null && rsiNow !== null) {
+  if (lastBreak && lastBreak.type === "structure" && e20 !== null && e50 !== null && rsiNow !== null) {
     const barsOld = candles.filter((c) => c.time > lastBreak.toTime).length;
-    const against = bias === "bullish" ? last.close < e50 && rsiNow < 50 : last.close > e50 && rsiNow > 50;
-    if (barsOld > BIAS_STALE_BARS && against) {
+    const against = bias === "bullish"
+      ? last.close < Math.min(e20, e50) && rsiNow < 50
+      : last.close > Math.max(e20, e50) && rsiNow > 50;
+    if (against) {
       const was = bias;
       bias = bias === "bullish" ? "bearish" : "bullish";
-      biasText = `the ${lastBreak.kind} ${was} is ${barsOld} bars old and price is now ${bias === "bullish" ? "above" : "below"} the EMA50 with RSI ${rsiNow.toFixed(0)}, so momentum leads and the bias is ${bias}`;
+      biasText = `the ${lastBreak.kind} ${was} is ${barsOld} bars old but price is now ${bias === "bullish" ? "above" : "below"} both the EMA20 and EMA50 with RSI ${rsiNow.toFixed(0)}, so momentum leads and the bias is ${bias}`;
       momentumLed = true;
     }
   }

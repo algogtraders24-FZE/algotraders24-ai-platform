@@ -59,6 +59,11 @@ for (let k = 1; k <= 45; k++) staleCloses.push(117 - k * 0.9);
 const fStale = build(staleCloses);
 const staleOut = buildTradePlan(fStale);
 check("Stale bias: no LONG plan after a long decline below the EMAs", !(staleOut.state === "plan" && staleOut.dir === "long"), JSON.stringify(staleOut));
+// Momentum leads even when the break is recent (under 24 bars): a quick drop below both EMAs with RSI < 50 must not give a LONG plan.
+const quickCloses = [100, 101, 102, 103, 105, 110, 106, 104, 103, 102, 104, 106, 108, 112, 111, 113, 114, 115, 116, 117];
+for (let k = 1; k <= 12; k++) quickCloses.push(117 - k * 2.2);
+const quickOut = buildTradePlan(build(quickCloses));
+check("Momentum leads: no LONG plan after a quick drop below both EMAs", !(quickOut.state === "plan" && quickOut.dir === "long"), JSON.stringify(quickOut));
 // range consistency: premium / discount follow the last confirmed swing pair
 const rS = computeAnnotations(f1);
 const pd = rS.annotations.filter((a) => a.type === "zone" && (a.kind === "premium" || a.kind === "discount"));
