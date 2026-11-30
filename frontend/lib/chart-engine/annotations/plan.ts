@@ -28,6 +28,10 @@ const BOS_MAX_WAIT_ATR = 2; // a limit entry at the broken level is planned only
 const BOS_ENTRY_BUFFER_ATR = 0.1; // the limit sits just beyond the broken level, not exactly on it
 const BOS_STOP_BUFFER_ATR = 0.05;
 const BOS_MAX_RISK_ATR = 3;
+// EMA tests are bands, not knife edges: price within this many ATR of an EMA counts as AT it (a retest), not as clearly on one side. A 0.3-point difference must not flip a plan.
+const EMA_TOL_ATR = 0.25;
+// When the stop beyond the whole leg is too wide, the stop goes beyond the recent consolidation (the highest high / lowest low of the last bars), like a trader would place it.
+const BOS_MINOR_STOP_MIN_BARS = 2; // at least the last 2 bars; normally every bar since the break
 // Moving-average retest: price beyond both EMAs with momentum; entry at the retest of the EMA cluster (the reference chart sells the retest of EMA20/EMA50).
 const EMA_RETEST_TOL_ATR = 0.3;
 const EMA_RETEST_MAX_WAIT_ATR = 3;
@@ -132,7 +136,7 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
   const biasZones = zones.filter((z) => z.bias === bias && kinds.has(z.kind));
   const inside = biasZones.filter((z) => last.close >= z.low && last.close <= z.high);
 
-  if (e20 !== null && e50 !== null && rsiNow !== null && last.close > Math.min(e20, e50) && last.close < Math.max(e20, e50) && rsiNow >= 45 && rsiNow <= 55) {
+  if (e20 !== null && e50 !== null && rsiNow !== null && last.close > Math.min(e20, e50) + EMA_TOL_ATR * atr && last.close < Math.max(e20, e50) - EMA_TOL_ATR * atr && rsiNow >= 45 && rsiNow <= 55) {
     return aside(`Price is trapped between the EMA20 (${pr(e20)}) and the EMA50 (${pr(e50)}) and RSI(14) is neutral (${rsiNow.toFixed(1)}): there is no clean momentum, so entering now would be guessing the next leg.`);
   }
   const prem = zones.find((z) => z.kind === "premium"), disc = zones.find((z) => z.kind === "discount");
@@ -188,8 +192,8 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
     const level = brk.price;
     const barsSince = candles.filter((c) => c.time > brk.toTime).length;
     const onSide = longB ? last.close >= level - BOS_RETEST_TOL_ATR * atr : last.close <= level + BOS_RETEST_TOL_ATR * atr;
-    const trappedEma = e20 !== null && e50 !== null && last.close > Math.min(e20, e50) && last.close < Math.max(e20, e50);
-    const momentum = e50 !== null && rsiNow !== null && !trappedEma && (longB ? last.close > e50 && rsiNow >= 50 : last.close < e50 && rsiNow <= 50);
+    const trappedEma = e20 !== null && e50 !== null && last.close > Math.min(e20, e50) + EMA_TOL_ATR * atr && last.close < Math.max(e20, e50) - EMA_TOL_ATR * atr;
+    const momentum = e50 !== null && rsiNow !== null && !trappedEma && (longB ? last.close > e50 - EMA_TOL_ATR * atr && rsiNow >= 50 : last.close < e50 + EMA_TOL_ATR * atr && rsiNow <= 50);
     if (barsSince <= BOS_FRESH_BARS && onSide && momentum) {
       const dist = Math.abs(last.close - level);
       const limitEntry = longB ? level + BOS_ENTRY_BUFFER_ATR * atr : level - BOS_ENTRY_BUFFER_ATR * atr;
@@ -200,14 +204,22 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
         const fromIdx = candles.findIndex((c) => c.time >= brk.fromTime);
         const leg = candles.slice(Math.max(0, (fromIdx < 0 ? candles.length - 1 : fromIdx) - BOS_LEG_BARS), (fromIdx < 0 ? candles.length : fromIdx + 1));
         const extreme = longB ? Math.min(...leg.map((c) => c.low)) : Math.max(...leg.map((c) => c.high));
-        const stop = longB ? extreme - BOS_STOP_BUFFER_ATR * atr : extreme + BOS_STOP_BUFFER_ATR * atr;
+                let stop = longB ? extreme - BOS_STOP_BUFFER_ATR * atr : extreme + BOS_STOP_BUFFER_ATR * atr;
+        let stopNote = "stop beyond the leg that built the break";
+        if (Math.abs(entry - stop) > BOS_MAX_RISK_ATR * atr) {
+          const minor = candles.slice(-Math.max(BOS_MINOR_STOP_MIN_BARS, barsSince + 1)); // the consolidation since the break bar: if price closes back beyond it the break has failed
+          stop = longB ? Math.min(...minor.map((c) => c.low)) - STOP_BUFFER_ATR * atr : Math.max(...minor.map((c) => c.high)) + STOP_BUFFER_ATR * atr;
+          stopNote = "stop beyond the recent consolidation (the leg's own extreme is too far)";
+        }
         const risk = Math.abs(entry - stop);
         if (risk > 0 && risk <= BOS_MAX_RISK_ATR * atr && (longB ? stop < entry : stop > entry)) {
           const st = structuralTarget(entry, risk, longB);
           const target = st.target;
           const rr = st.rr;
           const sweepSame = res.annotations.some((a) => a.type === "marker" && a.bias === brk.bias && a.time >= sweepWindowStart(candles));
-          const conf = confluencesFor(entry, [], longB, brk.bias, sweepSame);
+          // zones of the break's side that the entry sits in (an order block, breaker or FVG at the retest) count as confluences, like in the zone model
+          const entryZones = zones.filter((z) => z.bias === brk.bias && kinds.has(z.kind) && entry >= z.low - EMA_TOL_ATR * atr && entry <= z.high + EMA_TOL_ATR * atr);
+          const conf = confluencesFor(entry, entryZones, longB, brk.bias, sweepSame);
           const stepB = Math.pow(10, Math.floor(Math.log10(atr)) - 2);
           const rndB = (v: number) => Math.round(v / stepB) * stepB;
           return {
@@ -219,7 +231,7 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
             score: conf.length,
             scoreMax: PLAN_SCORE_MAX,
             confluences: conf,
-            source: `Break-of-structure retest: the ${brk.kind} ${brk.bias} at ${pr(level)} is ${barsSince} bar${barsSince === 1 ? "" : "s"} old and momentum agrees (price ${longB ? "above" : "below"} the EMA50, RSI ${rsiNow?.toFixed(0)}); ${entryType === "market" ? "price is at the retest of the broken level" : `limit entry at the retest of the broken level (${(dist / atr).toFixed(1)} ATR from price)`}; stop beyond the leg that built the break; target ${st.note}`,
+            source: `Break-of-structure retest: the ${brk.kind} ${brk.bias} at ${pr(level)} is ${barsSince} bar${barsSince === 1 ? "" : "s"} old and momentum agrees (price ${longB ? "above" : "below"} the EMA50, RSI ${rsiNow?.toFixed(0)}); ${entryType === "market" ? "price is at the retest of the broken level" : `limit entry at the retest of the broken level (${(dist / atr).toFixed(1)} ATR from price)`}; ${stopNote}; target ${st.note}`,
             record: null,
             ...(e50 !== null ? { ema50: rndB(e50) } : {}),
           };
@@ -231,7 +243,7 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
   // Moving-average retest: price is beyond BOTH EMAs on the bias side with RSI on that side of 50 (and not trapped between them): the EMAs act as resistance (support), so the entry is the
   // retest of the cluster's far edge, the stop beyond the minor swing, the target the next real level. Used when no fresh break gives a retest entry.
   if (e20 !== null && e50 !== null && rsiNow !== null) {
-    const beyond = bull ? last.close > Math.max(e20, e50) && rsiNow > 50 : last.close < Math.min(e20, e50) && rsiNow < 50;
+    const beyond = bull ? last.close > Math.max(e20, e50) - EMA_TOL_ATR * atr && rsiNow > 50 : last.close < Math.min(e20, e50) + EMA_TOL_ATR * atr && rsiNow < 50;
     if (beyond) {
       // the retest happens back at the cluster: for a short it is above price, for a long below it
       const edge = bull ? Math.min(e20, e50) : Math.max(e20, e50);
@@ -246,7 +258,8 @@ export function planAt(candles: ChartCandle[], minScore: number = PLAN_MIN_SCORE
         const risk = Math.abs(entry - stop);
         if (risk > 0 && risk <= EMA_MAX_RISK_ATR * atr && (bull ? stop < entry : stop > entry)) {
           const st = structuralTarget(entry, risk, bull);
-          const conf = confluencesFor(entry, [], bull, bias, recentSweep);
+          const emaZones = biasZones.filter((z) => entry >= z.low - EMA_TOL_ATR * atr && entry <= z.high + EMA_TOL_ATR * atr);
+          const conf = confluencesFor(entry, emaZones, bull, bias, recentSweep);
           if (conf.length >= minScore) { // the same signal gate as the zone plans; below it the zone logic below decides
           const stepE = Math.pow(10, Math.floor(Math.log10(atr)) - 2);
           const rndE = (v: number) => Math.round(v / stepE) * stepE;
