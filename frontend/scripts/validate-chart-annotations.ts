@@ -79,6 +79,23 @@ check("Momentum leads: no LONG plan after a quick drop below both EMAs", !(quick
   }
 }
 
+// A plan whose target is already behind price is not a plan. The real XAU series with the last close pushed through the short target (3608.5) must not give a short plan,
+// and every plan the engine gives on the real series must still be open (long: target above price, short: target below).
+{
+  const rowsX = readFileSync("scripts/fixtures/xau-h1-2026-11-30.csv", "utf8").split(String.fromCharCode(10)).filter((l) => l.trim().length > 0).map((l) => l.trim().split(",").map(Number));
+  const xs = rowsX.map((r) => ({ time: r[0] * 1000, open: r[1], high: r[2], low: r[3], close: r[4], volume: 0 }));
+  const through = xs.map((c) => ({ ...c }));
+  through[through.length - 1].close = 3590; through[through.length - 1].low = 3588;
+  const pt = planAt(through);
+  check("Target already behind price: no plan is offered", !(pt.state === "plan" && pt.dir === "short" && pt.target >= 3590), JSON.stringify(pt));
+  let allOpen = true;
+  for (let n = 120; n <= xs.length; n += 3) {
+    const pl = planAt(xs.slice(0, n));
+    const px = xs[n - 1].close;
+    if (pl.state === "plan" && (pl.dir === "long" ? pl.target <= px : pl.target >= px)) allOpen = false;
+  }
+  check("Every plan on the real XAU series is still open (target beyond price)", allOpen);
+}
 // range consistency: premium / discount follow the last confirmed swing pair
 const rS = computeAnnotations(f1);
 const pd = rS.annotations.filter((a) => a.type === "zone" && (a.kind === "premium" || a.kind === "discount"));
