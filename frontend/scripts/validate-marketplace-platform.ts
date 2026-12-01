@@ -22,7 +22,7 @@
 // scale," which is factually impossible until the migration is applied.
 import "dotenv/config";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { prisma } from "../lib/prisma";
 import { withTableFallback } from "../services/marketplace/tableGuard";
@@ -332,7 +332,12 @@ async function main() {
     assert.ok(!/DROP TABLE/i.test(sql), "must not drop any table");
   });
   await test("AQ - migration.sql column list matches the Prisma schema's MarketplaceListing field list exactly", () => {
-    const sql = readSource("prisma/migrations/20260819120000_add_marketplace_listing/migration.sql");
+    // the original CREATE TABLE plus every later additive migration that alters marketplace_listings (for example the optional video column)
+    const migDir = join(process.cwd(), "prisma", "migrations");
+    const sql = [
+      readSource("prisma/migrations/20260819120000_add_marketplace_listing/migration.sql"),
+      ...readdirSync(migDir).filter((d) => d > "20260819120000").map((d) => join(migDir, d, "migration.sql")).filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).filter((t) => /ALTER TABLE "marketplace_listings"/i.test(t)),
+    ].join(String.fromCharCode(10));
     const schema = readSource("prisma/schema.prisma");
     const modelStart = schema.indexOf("model MarketplaceListing {");
     const modelEnd = schema.indexOf("\n}", modelStart);

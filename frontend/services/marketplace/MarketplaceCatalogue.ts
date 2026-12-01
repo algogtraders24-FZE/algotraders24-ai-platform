@@ -112,6 +112,7 @@ function toSummary(row: PrismaMarketplaceListing, sellerNames: Map<string, strin
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     media: row.media,
+    videoUrl: row.videoUrl ?? "",
   };
 }
 

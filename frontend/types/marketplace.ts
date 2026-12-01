@@ -90,6 +90,8 @@ export interface MarketplaceListingSummary {
   // media[0] = square icon/logo, media[1] = wide hero/banner - a convention
   // enforced by the upload UI, not the schema (M12 branding follow-on).
   media: string[];
+  /** Optional YouTube video (canonical https://youtu.be/<id>), "" when none. */
+  videoUrl: string;
 }
 
 // --- Detail-page section shapes -------------------------------------------
