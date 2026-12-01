@@ -1,0 +1,30 @@
+{
+  "product": "AT24 Hedge EA",
+  "version": "1.11",
+  "built": "2026-12-02",
+  "package": "AT24_Hedge_EA_v1.11_package.zip",
+  "package_sha256": "7aae9981361e8eec7373a760d5dd7f59e259e4ac4ce056efad2709dbe6ee1d88",
+  "ex5_sha256": "ec2ddc71dac9c92a5e807bfe1cc38c5ab949bf44da12b154ceeaf199ea1e6f43",
+  "evidence_report": {
+    "file": "ReportTester-53112372.xlsx",
+    "sha256": "bfbf4272c5a84cee984fbc8a7119460071fcfe895f20a6d442528427cb4bbc74",
+    "note": "MT5 Strategy Tester report, kept outside git (3.7 MB). BACKTEST only.",
+    "expert": "AT24_Hedge_EA (v1.10 build, same trading settings as v1.11)",
+    "symbol": "XAUUSD",
+    "period": "H1 2025-01-01 to 2026-10-27",
+    "broker": "ICMarketsSC-Demo (Raw Trading Ltd), build 6230",
+    "history_quality": "31% real ticks",
+    "initial_deposit": 1000,
+    "net_profit": 40333.8,
+    "profit_factor": 1.732092,
+    "orders": 9050,
+    "entry_signals_independent_check": 1819,
+    "win_rate_orders_pct": 68.8,
+    "balance_dd_max": "2177.11 (5.45%)",
+    "balance_dd_relative_pct": 39.96,
+    "equity_dd_relative_pct": 49.75,
+    "commission_in_report": 0.0,
+    "months_positive": "18 of 22",
+    "share_of_net_profit_best_3_months_pct": 52.4
+  }
+}
