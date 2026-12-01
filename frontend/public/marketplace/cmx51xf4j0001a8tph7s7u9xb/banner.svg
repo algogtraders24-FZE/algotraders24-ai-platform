@@ -39,7 +39,7 @@
   <g transform="translate(1210 110)">
     <rect width="320" height="250" rx="16" fill="url(#card)" stroke="#d4af37" stroke-width="2"/>
     <rect width="320" height="8" rx="4" fill="url(#goldGrad)"/>
-    <text x="22" y="46" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="800" fill="#ffc440">AT24 HEDGE EA</text>
+    <text x="22" y="46" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="800" fill="#ffc440">AT24 HEDGE</text>
     <rect x="196" y="24" width="106" height="30" rx="6" fill="#185e38"/>
     <text x="249" y="45" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="800" fill="#2ecc71">ENTRIES ON</text>
     <g font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#8b9ab8">
