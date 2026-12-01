@@ -142,7 +142,7 @@
     "validate:microstructure-production-wiring": "tsx scripts/validate-microstructure-production-wiring.ts",
     "validate:historical-microstructure-outcomes": "tsx scripts/validate-historical-microstructure-outcomes.ts",
     "validate:intelligence-data-sufficiency": "tsx scripts/validate-intelligence-data-sufficiency.ts",
-    "validate:marketplace": "tsx scripts/validate-marketplace-platform.ts",
+    "validate:marketplace": "tsx scripts/validate-marketplace-platform.ts && tsx scripts/validate-listing-video-url.ts",
     "validate:marketplace-prod": "tsx scripts/validate-marketplace-production-smoke.ts",
     "validate:marketplace-factory": "tsx scripts/validate-marketplace-factory.ts",
     "validate:license-security": "tsx scripts/validate-license-security.ts",

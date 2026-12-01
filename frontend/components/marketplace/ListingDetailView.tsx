@@ -7,6 +7,7 @@
 // on top of the original JSX, which previously rendered no image at all.
 import Link from "next/link";
 import Image from "next/image";
+import { embedUrlFor } from "@/lib/marketplace/videoUrl";
 import Badge from "@/components/ui/Badge";
 import { DemoTestedBadge } from "@/components/marketplace/DemoTestedBadge";
 import { DEMO_TESTED_HINT, isDemoTestedUtility, trustStateLabel, trustStateTone } from "@/lib/marketplace";
@@ -89,6 +90,23 @@ export default function ListingDetailView({
           <p className="text-xs text-text-3 mt-2">
             Listed by {listing.sellerName ?? "Unknown seller"} {listing.sellerIdentityVerified ? <span className="font-semibold text-emerald-400">· ✓ Identity verified</span> : <span className="text-text-3/60">· seller-provided identity</span>}
           </p>
+
+          {embedUrlFor(listing.videoUrl) && (
+            <div className="mt-6 max-w-3xl">
+              <h2 className="mb-2 text-sm font-semibold text-text-2">Video walkthrough</h2>
+              <div className="aspect-video overflow-hidden rounded-2xl border border-border">
+                <iframe
+                  src={embedUrlFor(listing.videoUrl) as string}
+                  title={`${listing.title} - video walkthrough`}
+                  loading="lazy"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  className="h-full w-full"
+                />
+              </div>
+            </div>
+          )}
 
           {screenshots.length > 0 && (
             <div className="mt-6 flex gap-3 overflow-x-auto pb-2">

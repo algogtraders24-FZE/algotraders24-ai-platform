@@ -1156,6 +1156,8 @@ model MarketplaceListing {
   title       String
   description String   @default("")
   media       String[] @default([])
+  /// Optional YouTube video of the product (canonical https://youtu.be/<id>, validated in lib/marketplace/videoUrl.ts). Additive.
+  videoUrl    String   @default("")
   pricing     Json     @default("{}")
   category    String   @default("") // strategy category tag (trend/breakout/mean-reversion/liquidity/etc.)
   platformTag String   @default("") // MT5 / MT4 / cTrader / NinjaTrader / Crypto / AI Engine

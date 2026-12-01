@@ -6,8 +6,9 @@
 // the route imports and uses this exact function, it is not a
 // reimplementation for testing purposes.
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { normalizeVideoUrl } from "@/lib/marketplace/videoUrl";
 
-export const SELLER_MUTABLE_FIELDS = ["title", "description", "media", "pricing", "category", "platformTag", "assetTag", "tags"] as const;
+export const SELLER_MUTABLE_FIELDS = ["title", "description", "media", "videoUrl", "pricing", "category", "platformTag", "assetTag", "tags"] as const;
 export type SellerMutableField = (typeof SELLER_MUTABLE_FIELDS)[number];
 
 // Evidence, Validation, RiskAnalysis, History, and Trust State fields are
@@ -44,6 +45,7 @@ export interface SellerListingUpdateData {
   title?: string;
   description?: string;
   media?: string[];
+  videoUrl?: string;
   pricing?: Prisma.InputJsonValue;
   category?: string;
   platformTag?: string;
@@ -97,6 +99,12 @@ export function evaluateListingMutation(body: Record<string, unknown>): Mutation
       if (!isStringArray(v)) invalidTypeFields.push(key);
       else data[key] = v;
     }
+  }
+  if ("videoUrl" in body) {
+    const v = body.videoUrl;
+    const norm = typeof v === "string" ? normalizeVideoUrl(v) : null;
+    if (norm === null) invalidTypeFields.push("videoUrl"); // not a string, or not a YouTube link
+    else data.videoUrl = norm;
   }
   if ("pricing" in body) {
     const v = body.pricing;
