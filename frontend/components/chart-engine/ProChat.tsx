@@ -52,7 +52,7 @@ export default function ProChat({ symbol, timeframe, getFacts, onAnalyze }: { sy
 
   return (
     <div className="flex flex-col gap-3 text-[14px]">
-      <div className="max-h-[calc(100vh-260px)] space-y-3 overflow-y-auto">
+      <div className="max-h-[calc(100dvh-260px)] space-y-3 overflow-y-auto">
         {turns.length === 0 && (
           <ul className="flex flex-col">
             {([

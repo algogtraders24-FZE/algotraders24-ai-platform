@@ -1981,7 +1981,7 @@ export default function NativeChart({
         {!proLayout && <PlanOverlay plan={proPlan} onExecute={(side) => paperTradingRef.current?.quickTrade(side)} onClose={closePlan} formatPrice={(n) => fmtP(n)} />}
       </div>
       {proLayout && (
-        <div className={testerOpen ? "h-[48vh] shrink-0 md:h-[340px] overflow-y-auto border-t border-border bg-ink-2 p-3" : "hidden"} aria-label="Strategy Tester">
+        <div className={testerOpen ? "h-[48dvh] shrink-0 md:h-[340px] overflow-y-auto border-t border-border bg-ink-2 p-3" : "hidden"} aria-label="Strategy Tester">
           {algoNode}
         </div>
       )}
@@ -2022,7 +2022,7 @@ export default function NativeChart({
         />
       )}
       {proLayout && !embedded && !mobilePanel && (
-        <button type="button" onClick={() => setMobilePanel(true)} className="fixed bottom-14 right-3 z-30 rounded-full bg-gold px-4 py-2.5 text-[13px] font-semibold text-ink shadow-lg md:hidden">
+        <button type="button" onClick={() => setMobilePanel(true)} className="fixed bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full bg-gold px-4 py-2.5 text-[13px] font-semibold text-ink shadow-lg md:hidden">
           ✦ Plan &amp; Chat
         </button>
       )}
