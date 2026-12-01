@@ -278,7 +278,7 @@ export default function NativeChart({
   const handleWheelRef = useRef<(e: WheelEvent) => void>(() => {});
   const viewportRef = useRef<Viewport | null>(null);
   const crosshairRef = useRef<CrosshairState | null>(null);
-  const dragRef = useRef<{ startX: number; startViewport: Viewport } | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; startViewport: Viewport } | null>(null);
   const dimsRef = useRef({ width: 0, height: 0 });
   const rafRef = useRef<number | null>(null);
   // Sprint D2.7.7, Phase 9 - a SEPARATE rAF handle from `rafRef` (which
@@ -1066,7 +1066,7 @@ export default function NativeChart({
       const startDistance = pointerDistance(points[0], points[1]);
       if (startDistance > 0) pinchRef.current = { startDistance, startViewport: viewportRef.current };
     } else if (activePointersRef.current.size === 1) {
-      dragRef.current = { startX: e.clientX, startViewport: viewportRef.current };
+      dragRef.current = { startX: e.clientX, startY: e.clientY, startViewport: viewportRef.current };
     }
   }
 
@@ -1154,11 +1154,27 @@ export default function NativeChart({
     }
 
     if (dragRef.current) {
-      const { startX, startViewport } = dragRef.current;
+      const { startX, startY, startViewport } = dragRef.current;
       const deltaPx = e.clientX - startX;
       const span = startViewport.maxTime - startViewport.minTime;
       const deltaMs = -(deltaPx / Math.max(1, plotWidth())) * span;
       const panned = clampViewportToCandleBounds(panViewport(startViewport, deltaMs), candles);
+      // Dragging up / down moves the chart up / down (the price range follows the finger, like every chart app). A small dead zone keeps a sideways swipe from shifting the price scale;
+      // Fit / Go to latest hand the price range back to auto-scale.
+      const dy = e.clientY - startY;
+      const DEAD = 8;
+      if (Math.abs(dy) > DEAD) {
+        const rowH = Math.max(1, priceRow().height);
+        const priceSpan = startViewport.maxPrice - startViewport.minPrice;
+        const shift = ((dy - Math.sign(dy) * DEAD) / rowH) * priceSpan;
+        if (Number.isFinite(shift) && priceSpan > 0) {
+          manualPriceRef.current = true;
+          applyViewport(panned, true);
+          viewportRef.current = { ...panned, minPrice: startViewport.minPrice + shift, maxPrice: startViewport.maxPrice + shift };
+          scheduleDraw();
+          return;
+        }
+      }
       applyViewport(panned, true);
       return;
     }
