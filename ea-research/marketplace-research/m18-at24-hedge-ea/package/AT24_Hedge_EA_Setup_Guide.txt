@@ -1,0 +1,44 @@
+AT24 HEDGE EA v1.11 - SETUP GUIDE
+==================================
+A gold (XAUUSD) breakout Expert Advisor for MetaTrader 5.
+Read the risk notes at the end before you start. This is a trading tool, not advice, and it cannot promise any result.
+
+1. WHAT YOU NEED
+- MetaTrader 5 with a HEDGING account (the cluster of orders needs it). On a netting account the EA reduces the cluster to one order and says so in the Experts log.
+- The symbol XAUUSD (your broker may add a suffix, for example XAUUSD-D). Attach the EA to a chart of that symbol.
+- Your licence key: Dashboard > Purchases on algotraders24.ai. One key works for one trading account.
+
+2. INSTALL
+1) Close MetaTrader. Copy AT24_Hedge_EA.ex5 into the folder  MQL5\Experts  (MetaTrader: File > Open Data Folder).
+2) Start MetaTrader. In the Navigator, right-click Expert Advisors > Refresh.
+3) Tools > Options > Expert Advisors: tick "Allow algorithmic trading" and add  https://www.algotraders24.ai  to "Allow WebRequest for listed URL" (used only to check your licence key).
+4) Open an XAUUSD chart, drag AT24_Hedge_EA onto it, and in the Inputs tab press Load and choose AT24_Hedge_EA_SafeStart_0.01lot.set.
+5) Type your licence key into InpLicenseKey. Make sure the "Algo Trading" button on the toolbar is green.
+
+3. START THE SAFE WAY
+- Use the SafeStart preset (0.01 lot per order) on a DEMO account and watch it for a few weeks before you change anything.
+- The preset AT24_Hedge_EA_TestedSettings.set holds the settings of the Strategy Tester run shown in the listing (0.10 lot per order). Use it only to reproduce that test or on a demo account.
+- Check the lot size against your balance. The tested run started with a 1,000 USD balance at 0.10 lot per order and its balance fell about 40 percent in the first month. Smaller lots reduce that.
+
+4. THE DASHBOARD
+A wide panel at the bottom-left of the chart, redrawn once per second. It shows: account (balance, equity, floating and closed P/L, day drawdown against your limit), your open positions, what the EA is watching, and the filters (trading window, spread, news, Friday, exposure cap) with the reason when entries are off.
+Settings: InpShowDashboard, InpDashBottom (bottom or top), InpDashX / InpDashY. It is off in the Strategy Tester unless you set InpDashInTester.
+
+5. PROTECTION SETTINGS (all are inputs)
+- InpMaxOpenPositions and InpMaxTotalLots: no new cluster if it would pass these.
+- InpDailyLossPercent: no new entries for the rest of the day when equity is that many percent below the day-start balance (0 = off). InpCloseAtDailyLoss can also close the EA's positions.
+- Friday: no new entries from InpFridayNoNewHour; positions are closed at InpFridayFlatHour.
+- News filter: uses the economic calendar of MetaTrader itself. It pauses NEW entries around high-importance events of the chosen currency. It does not exist in the Strategy Tester, so tests run without it. If the calendar cannot be read, InpNewsFailClosed decides whether the EA trades or waits.
+- Open positions keep being managed (trailing stop) in every situation.
+
+6. THE EXPERTS LOG
+On start it prints the account type, the scale it uses for your symbol and the cluster size. Every cluster prints how many of its orders were accepted. If your broker rejects an order, the reason is in the log (retcode) - send it to support.
+
+7. WHAT WAS TESTED - AND WHAT WAS NOT
+Tested: it compiles with 0 errors and 0 warnings; one Strategy Tester run on XAUUSD H1, 1 Jan 2025 to 27 Oct 2026, with 31 percent real ticks, zero commission and no news filter (see the listing).
+Not tested: live-money use, a forward test, other brokers, other instruments, other market periods, the news filter, the licence check on your terminal.
+
+8. RISK
+Trading leveraged products carries a high risk of loss. Simulated and past results do not guarantee future results. Use a lot size you can afford to lose and do not use money you need for living costs.
+
+Support: support@algotraders24.ai   |   algotraders24.ai

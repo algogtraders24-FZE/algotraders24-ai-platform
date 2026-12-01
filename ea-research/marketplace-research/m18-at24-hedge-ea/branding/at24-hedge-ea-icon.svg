@@ -1,0 +1,32 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0f19"/>
+      <stop offset="100%" stop-color="#171008"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e7c86b"/>
+      <stop offset="100%" stop-color="#d4af37"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#d4af37" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff3d1"/>
+      <stop offset="100%" stop-color="#d4af37"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="84" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="84" fill="url(#glow)"/>
+  <rect x="8" y="8" width="496" height="496" rx="84" fill="none" stroke="url(#borderGrad)" stroke-width="8"/>
+  <!-- a shield with an H: two columns joined by a crossbar -->
+  <path d="M256 78 L400 128 L400 262 C400 340 338 394 256 432 C174 394 112 340 112 262 L112 128 Z" fill="none" stroke="url(#goldGrad)" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="176" y="168" width="34" height="190" rx="8" fill="url(#goldGrad)"/>
+  <rect x="302" y="168" width="34" height="190" rx="8" fill="url(#goldGrad)"/>
+  <rect x="176" y="246" width="160" height="34" rx="8" fill="url(#goldGrad)"/>
+  <!-- up and down arrows: the two sides of a breakout -->
+  <path d="M193 140 L168 172 L218 172 Z" fill="#46e68c"/>
+  <path d="M319 396 L294 364 L344 364 Z" fill="#ff7a6b"/>
+  <text x="256" y="486" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="800" letter-spacing="6" fill="#d4af37">AT24</text>
+</svg>
