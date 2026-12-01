@@ -43,3 +43,5 @@ export function embedUrlFor(stored: string | null | undefined): string | null {
   const r = parseYoutubeUrl(stored);
   return r.ok ? `https://www.youtube-nocookie.com/embed/${r.videoId}` : null;
 }
+
+// The database column marketplace_listings.videoUrl exists (migration 20261202120000_add_listing_video_url).
