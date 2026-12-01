@@ -90,7 +90,7 @@ export default function ProSymbolPicker({ value, onChange }: Props) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-ink-3 px-3 text-[14px] font-bold text-text hover:border-white/25 sm:gap-2 sm:px-4 sm:text-[15px]"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-ink-3 px-2.5 text-[14px] font-bold text-text hover:border-white/25 sm:gap-2 sm:px-4 sm:text-[15px]"
       >
         <span aria-hidden className="hidden sm:inline">⌕</span>
         {current ? current.label : value}
@@ -102,7 +102,7 @@ export default function ProSymbolPicker({ value, onChange }: Props) {
         aria-pressed={isFav}
         aria-label={isFav ? `Remove ${value} from favourites` : `Add ${value} to favourites`}
         title={isFav ? "Remove from favourites" : "Add to favourites"}
-        className={`flex h-9 w-9 items-center justify-center rounded-full text-[17px] transition hover:bg-ink-4 ${isFav ? "text-gold" : "text-text-3 hover:text-text"}`}
+        className={`flex h-9 w-9 items-center justify-center rounded-full text-[17px] max-sm:w-7 transition hover:bg-ink-4 ${isFav ? "text-gold" : "text-text-3 hover:text-text"}`}
       >
         {isFav ? "★" : "☆"}
       </button>

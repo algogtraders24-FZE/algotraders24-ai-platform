@@ -407,10 +407,10 @@ export function IndicatorsMenu({ activeIndicatorKeys, onToggleIndicator, at24Sel
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="true" className={buttonClassName ?? "rounded-control border border-border bg-ink-3 px-2.5 py-1 text-[11px] font-medium text-text-3"}>
-        Indicators{activeIndicatorKeys.size + (at24Selected?.size ?? 0) > 0 ? ` (${activeIndicatorKeys.size + (at24Selected?.size ?? 0)})` : ""}
+        <span className="max-sm:hidden">Indicators</span><span className="sm:hidden">Ind</span>{activeIndicatorKeys.size + (at24Selected?.size ?? 0) > 0 ? ` (${activeIndicatorKeys.size + (at24Selected?.size ?? 0)})` : ""}
       </button>
       {open && (
-        <div role="menu" aria-label="Chart indicators" className="absolute left-0 top-full z-40 mt-1 max-h-[70vh] w-64 overflow-y-auto rounded-lg border border-white/10 bg-[#13141a] p-1.5 shadow-2xl">
+        <div role="menu" aria-label="Chart indicators" className="absolute left-0 top-full z-40 mt-1 max-h-[70dvh] w-64 overflow-y-auto rounded-lg border border-white/10 bg-[#13141a] p-1.5 shadow-2xl">
           <IndicatorGroup label="Overlays" configs={OVERLAY_CONFIGS} activeIndicatorKeys={activeIndicatorKeys} onToggleIndicator={onToggleIndicator} />
           <IndicatorGroup label="Panels" configs={PANEL_CONFIGS} activeIndicatorKeys={activeIndicatorKeys} onToggleIndicator={onToggleIndicator} />
           {at24Selected && onToggleAt24 && (

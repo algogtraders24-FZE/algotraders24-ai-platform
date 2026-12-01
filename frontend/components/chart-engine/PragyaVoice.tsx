@@ -285,7 +285,7 @@ export default function PragyaVoice({ active, symbol, timeframe, getFacts, onAna
       {turns.length === 0 ? (
         <p className="px-2 text-[12.5px] leading-relaxed text-text-3">Try: &quot;What is the trend?&quot;, &quot;Where is the entry?&quot;, &quot;Analyze the chart&quot;, &quot;Show gold&quot; or &quot;4 hour chart&quot;. Voice never places orders: trades are sent only from the Trade tab with your Confirm.</p>
       ) : (
-        <div className="max-h-[calc(100vh-420px)] w-full space-y-2 overflow-y-auto text-left text-[13.5px]">
+        <div className="max-h-[calc(100dvh-420px)] w-full space-y-2 overflow-y-auto text-left text-[13.5px]">
           {turns.slice(-6).map((t) => t.role === "user"
             ? <div key={t.id} className="ml-auto max-w-[90%] rounded-lg bg-ink-4 px-3 py-2 text-text">{t.text}</div>
             : <div key={t.id} className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 leading-relaxed text-text-2"><span className="mb-1 block text-[11.5px] font-semibold uppercase tracking-wide text-gold">✦ PRAGYA</span>{t.text}</div>)}

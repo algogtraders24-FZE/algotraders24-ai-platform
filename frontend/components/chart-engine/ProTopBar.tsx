@@ -71,7 +71,7 @@ export default function ProTopBar(p: Props) {
   return (
     <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border bg-ink-2 px-2 text-text-2 sm:px-3">
       {p.onBack && (
-        <button type="button" onClick={p.onBack} aria-label="Back to the dashboard" title="Back to the dashboard" className="hidden h-8 w-8 items-center sm:flex justify-center rounded-md text-text-3 hover:bg-ink-4 hover:text-text">
+        <button type="button" onClick={p.onBack} aria-label="Back to the dashboard" title="Back to the dashboard" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-3 hover:bg-ink-4 hover:text-text">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
       )}
@@ -118,7 +118,7 @@ export default function ProTopBar(p: Props) {
         )}
       </div>
 
-      <IndicatorsMenu activeIndicatorKeys={p.activeIndicatorKeys} onToggleIndicator={p.onToggleIndicator} at24Selected={p.at24Selected} onToggleAt24={p.onToggleAt24} buttonClassName={GHOST} />
+      <IndicatorsMenu activeIndicatorKeys={p.activeIndicatorKeys} onToggleIndicator={p.onToggleIndicator} at24Selected={p.at24Selected} onToggleAt24={p.onToggleAt24} buttonClassName={`${GHOST} max-sm:px-1.5`} />
 
       <div className="flex-1" />
       {p.extra}
