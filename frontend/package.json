@@ -168,6 +168,7 @@
     "validate:support-phase-a": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-support-phase-a.ts",
     "validate:support-phase-b": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-support-phase-b.ts",
     "validate:help-pro-guides": "tsx --conditions=react-server scripts/validate-help-pro-guides.ts",
+    "validate:quota-races": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-quota-races.ts",
     "validate:earnings-refunds": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-earnings-refunds.ts",
     "validate:license-slots": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-license-slots.ts",
     "validate:support-tokens": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-support-tokens.ts",

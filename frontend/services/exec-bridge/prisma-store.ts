@@ -2,6 +2,7 @@
 // Prisma implementation of the ExecStore. Every query is scoped to the user id; the claim and the report are conditional updates, so a race can never
 // hand one order to two pollers or apply two reports.
 import { prisma } from "@/lib/prisma";
+import { withUserLock } from "@/services/db/userLock";
 import type { ExecDeviceRecord, ExecOrderRow, ExecStore, NewExecOrder } from "./store";
 import type { ExecReport } from "./rules";
 
@@ -45,6 +46,25 @@ export const prismaExecStore: ExecStore = {
       if (again) return { row: again, created: false };
       throw new Error("could not create the order");
     }
+  },
+
+  async createOrderWithLimits(data, limits) {
+    return withUserLock("exec-order", data.userId, async (tx) => {
+      const existing = await tx.execOrder.findUnique({ where: { userId_clientNonce: { userId: data.userId, clientNonce: data.clientNonce } }, select: ORDER_SELECT });
+      if (existing) return { row: existing, created: false };
+      const queued = await tx.execOrder.count({ where: { userId: data.userId, status: "queued", expiresAt: { gt: limits.now } } });
+      if (queued >= limits.maxQueued) return { rejected: "QUEUE_FULL" as const };
+      const lastHour = await tx.execOrder.count({ where: { userId: data.userId, createdAt: { gte: new Date(limits.now.getTime() - 3_600_000) } } });
+      if (lastHour >= limits.maxPerHour) return { rejected: "RATE_LIMITED" as const };
+      const row = await tx.execOrder.create({
+        data: {
+          userId: data.userId, clientNonce: data.clientNonce, symbol: data.symbol, side: data.side, kind: data.kind, volume: data.volume, price: data.price,
+          stopLoss: data.stopLoss, takeProfit: data.takeProfit, expiresAt: data.expiresAt, planSnapshot: (data.planSnapshot ?? undefined) as never,
+        },
+        select: ORDER_SELECT,
+      });
+      return { row, created: true };
+    });
   },
 
   async countQueued(userId, now) {

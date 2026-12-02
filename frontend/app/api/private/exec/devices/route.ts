@@ -2,6 +2,7 @@
 // Self-service tokens for the user's own AT24 Execute EA (session-authenticated; admin-only until EXEC_BRIDGE_PUBLIC=true).
 //   GET    own tokens (prefix, name, dates; never the secret)    POST create (raw token returned ONCE; explicit consent required)
 //   DELETE ?id=...  revoke (the EA stops receiving orders at once)
+import { withUserLock } from "@/services/db/userLock";
 import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
 import { getUserOrNull } from "@/lib/auth/protectedRoute";
@@ -49,12 +50,16 @@ export const POST = withContext(async (req, ctx) => {
   const rawName = typeof (body as { name?: unknown })?.name === "string" ? (body as { name: string }).name.trim() : "";
   const name = rawName.length > 0 ? rawName.slice(0, MAX_NAME_LEN) : "My MT5 terminal";
   try {
-    const active = await prisma.execDevice.count({ where: { userId: user.profile.id, revokedAt: null } });
-    if (active >= EXEC.maxDevicesPerUser) {
+    const t = generateExecToken();
+    // Counted and created under a per-user lock, so parallel requests cannot exceed the device limit.
+    const row = await withUserLock("exec-device", user.profile.id, async (tx) => {
+      const active = await tx.execDevice.count({ where: { userId: user.profile.id, revokedAt: null } });
+      if (active >= EXEC.maxDevicesPerUser) return null;
+      return tx.execDevice.create({ data: { userId: user.profile.id, name, tokenHash: t.tokenHash, prefix: t.prefix }, select: { id: true, name: true, prefix: true, createdAt: true } });
+    });
+    if (!row) {
       return ApiResponse.error({ code: "DEVICE_LIMIT", message: `You can have at most ${EXEC.maxDevicesPerUser} active tokens. Revoke one first.` }, ctx.requestId, 409, ctx.startedAt);
     }
-    const t = generateExecToken();
-    const row = await prisma.execDevice.create({ data: { userId: user.profile.id, name, tokenHash: t.tokenHash, prefix: t.prefix }, select: { id: true, name: true, prefix: true, createdAt: true } });
     return ApiResponse.success({ token: t.raw, ...row }, ctx.requestId, 201, ctx.startedAt); // the ONLY time the raw token is returned
   } catch {
     return unavailable(ctx);
