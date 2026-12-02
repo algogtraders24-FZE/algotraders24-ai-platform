@@ -11,6 +11,21 @@ const GUIDES = [
     blurb: "Upload your MetaTrader 5 history and see where your results come from, whether they can be told apart from luck, and how much risk the history implies.",
   },
   {
+    href: "/dashboard/help/pro-chart",
+    title: "Pro Chart, trade plans and PRAGYA",
+    blurb: "Run Analyze, read the trade plan card (entry, stop, target, score, record), ask PRAGYA by text or voice, and see the free limits.",
+  },
+  {
+    href: "/dashboard/help/execute-ea",
+    title: "AT24 Execute EA",
+    blurb: "Send an order you confirmed in the Pro Chart to your own MT5 or MT4. Nothing is sent without your confirmation; safety limits explained.",
+  },
+  {
+    href: "/dashboard/help/market-tools",
+    title: "Swing Lab, Market Board and Crypto Flow",
+    blurb: "What each market-context page shows, how to read the scorecard labels, and how Crypto Flow alerts work.",
+  },
+  {
     href: "/dashboard/help/ai-tools",
     title: "AI Tools (MCP)",
     blurb: "Connect AT24's market, backtest and risk tools to your own AI app (for example Claude Code). Read-only; AT24 never places orders.",

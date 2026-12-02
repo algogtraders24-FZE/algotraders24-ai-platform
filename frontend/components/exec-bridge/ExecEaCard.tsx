@@ -67,6 +67,7 @@ export default function ExecEaCard() {
         </p>
       </div>
 
+      <p className="text-xs text-text-3">Step-by-step checklist and troubleshooting: <a className="font-semibold text-gold hover:underline" href="/dashboard/help/execute-ea">Execute EA guide</a>.</p>
       <ol className="list-decimal space-y-1.5 pl-5 text-sm text-text-2">
         <li>Create a token below (shown once).</li>
         <li>
