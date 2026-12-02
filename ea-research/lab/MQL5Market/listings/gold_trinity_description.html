@@ -1,0 +1,25 @@
+Gold Trinity EA is an Expert Advisor for gold (XAUUSD) on MetaTrader 5. It places breakout pending orders with three modules and a higher timeframe trend filter, and manages every trade with fixed rules.
+<br><br>
+<b>What it does</b>
+<ul>
+<li>Three breakout modules that can each be switched on or off. They place pending stop orders once per new bar, in the direction of the higher timeframe trend.</li>
+<li>Trade management: stop loss and take profit in points, automatic break-even, trailing stop, a profit lock that closes a trade when it gives back part of its peak profit, and a time exit for trades that stay at a loss.</li>
+<li>Daily profit and loss targets: when the day reaches your profit amount or your loss amount, the EA closes everything, deletes pending orders and rests for a cooldown time you set. After the cooldown it starts again with a new baseline. The countdown is shown on the dashboard.</li>
+<li>Shields: spread limit, weekend pause, maximum trades per day, an optional daily loss limit in percent and an optional prop firm mode with maximum drawdown and profit target.</li>
+<li>Lot size: a fixed lot, a risk percent of balance, or a fixed lot that grows with the balance in steps you set.</li>
+<li>Works on brokers with different symbol names, two or three digit gold prices and different order filling modes. The filling mode is detected automatically.</li>
+<li>Dashboard on the chart with balance, equity, profit and loss of the day, drawdown, win rate, number of trades, spread, module and shield status, the last five trades, and Pause and Close all buttons. The dashboard is off in the Strategy Tester unless you switch it on.</li>
+</ul>
+<b>Points to know</b>
+<ul>
+<li>No martingale, no grid, no DLL and no external files.</li>
+<li>Several modules can place orders at the same price level, and a pending order stays for 30 minutes. More than one position can therefore open at the same price, and the total risk can be larger than one trade with the lot you set. Check the lot size against your account size.</li>
+<li>Gold can move fast and spreads widen around news. Orders can be filled at worse prices, and stop levels can be hit.</li>
+<li>Recommended: XAUUSD on the M15 chart, a VPS for continuous running, and a demo test first.</li>
+<li>The author runs this EA on a live real account. The results are published as a trading signal on MQL5 under the name Gold Trinity EA. That signal is new, uses a small lot, and shows a large drawdown together with its profit. Past results do not predict future results.</li>
+</ul>
+<b>Inputs</b>
+<br>
+Lot sizing, stop loss, take profit, break-even, trailing, profit lock and time exit settings, module switches, trend filter timeframe and periods, daily profit and loss amounts and cooldown hours, shield settings, prop firm mode, magic number, maximum trades per day, dashboard on or off.
+<br><br>
+Setup help and updates are given through MQL5 messages. Trading leveraged products is risky. Not financial advice.
