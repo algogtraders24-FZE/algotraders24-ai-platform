@@ -3,7 +3,7 @@
 //   npx tsx scripts/create-at24-hedge-ea-listing.ts            -> creates/updates the listing as DRAFT (not visible)
 //   npx tsx scripts/create-at24-hedge-ea-listing.ts --publish  -> also sets publicationState PUBLISHED (owner decision)
 //
-// Like Range Rider and the Local Trade Copier, this listing carries NO Trust State: the only evidence is one
+// Evidence status (2026-12-02): the platform's own M3-M7 chain ran on the one Strategy Tester report: M3 VERIFIED, M4 PASS (regime coverage and parameter sensitivity INCONCLUSIVE), M5 PARTIAL, M7 trust LIMITED. The only evidence is one
 // Strategy Tester report, so the description says exactly what was verified and what was not, labels every number
 // as a simulated backtest, discloses its limits (31 % real ticks, zero commission, profit concentrated in three
 // months, no news filter in the tester, correlated orders) and never touches trustState.
@@ -48,7 +48,7 @@ Limits of this test, please read them: the history quality was only 31% real tic
 What was verified: the EA compiles with 0 errors and 0 warnings in the real MetaEditor, and the Strategy Tester run above completed.
 Not verified: live-money use; a forward test; other brokers, instruments or market periods; the news filter on a live terminal; the licence check on every terminal.
 
-This listing has no Trust State (no independently validated evidence run yet) - run your own backtest with real ticks and commission and a demo forward test first. Requires a hedging MT5 account. Gold is volatile and trading leveraged products is risky; simulated or past results do not guarantee future results. Not financial advice.`;
+Trust Status: LIMITED. The platform verified that the evidence file matches the Strategy Tester report and its validation checks passed, but the risk analysis is only partial (drawdown and recovery are measured on closed trades, not on an equity curve, and market-regime coverage cannot be computed), and the sample is a single backtest. It is not an endorsement of future results. Run your own backtest with real ticks and commission and a demo forward test first. Requires a hedging MT5 account. Gold is volatile and trading leveraged products is risky; simulated or past results do not guarantee future results. Not financial advice.`;
 
 // ---- listing-rule checks (frontend/docs/LISTING-CHECKLIST.md) ----
 function check() {
