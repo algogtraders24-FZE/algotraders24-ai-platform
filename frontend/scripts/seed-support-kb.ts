@@ -180,12 +180,13 @@ const DOCS: SeedDoc[] = [
     category: "product",
     canonicalQuestion: "Is this a signal service? Do you tell me when to buy or sell?",
     body:
-      "AT24 does not sell guaranteed results and never promises profit. It gives evidence-backed " +
-      "analysis: the supporting and opposing evidence, an eight-category risk breakdown and a confidence " +
-      "score. In the Pro Chart it also builds trade plans with an entry, stop and target, a 0-100 " +
-      "confluence score and a measured record of how past plans resolved, or tells you to stand aside " +
-      "when there is no clean setup. Plans are educational descriptions with measured history, not " +
-      "financial advice; you choose and place any trade yourself.",
+      "Is this a signal service? Do you tell me when to buy or sell? AT24 does not sell guaranteed " +
+      "results and never promises profit, so it is not a signal service in that sense. It gives " +
+      "evidence-backed analysis: the supporting and opposing evidence, an eight-category risk breakdown " +
+      "and a confidence score. In the Pro Chart it also builds trade plans with an entry, stop and " +
+      "target, a 0-100 confluence score and a measured record of how past plans resolved, or tells you to " +
+      "stand aside when there is no clean setup. Plans are educational descriptions with measured " +
+      "history, not financial advice; you choose and place any trade yourself.",
   },
   {
     title: "How the platform's analysis pipeline works",
@@ -680,21 +681,31 @@ const DOCS: SeedDoc[] = [
       "With fewer than about 100 trades per account the results prove nothing, and the page says so.",
   },
   {
-    title: "Free tools, developers and solutions pages",
+    title: "Developers, MCP and solutions pages",
     knowledgeType: "faq",
     visibility: "public",
     category: "products",
-    canonicalQuestion: "Are there free calculators, an API or MCP for AI apps, and pages for brokers or prop firms?",
+    canonicalQuestion: "Is there an API or MCP for AI apps, and pages for brokers or prop firms?",
     body:
-      "Free calculators need no login: position size, pip value, risk-reward and drawdown recovery (the " +
-      "Tools page). The Developers page documents the read-only AT24 MCP server " +
-      "(https://www.algotraders24.ai/api/mcp) for AI apps such as Claude Desktop or Cursor: create a " +
-      "token under AI Tools (MCP) in your dashboard (tokens last 90 days, up to 5 active). Its tools " +
-      "cover market snapshots, news, the economic calendar, risk calculation and live results; the " +
-      "backtest and edge-analysis tools are for paid plans. It cannot place orders or access your " +
-      "account. There is also a public JSON feed of live results. The Solutions pages describe AT24 for " +
-      "retail traders, professional traders, prop firms and, on a pilot basis, brokers and platforms and " +
-      "hedge funds and allocators.",
+      "Are there an API or MCP for AI apps, and pages for brokers or prop firms? The Developers page " +
+      "documents the read-only AT24 MCP server (https://www.algotraders24.ai/api/mcp) for AI apps such as " +
+      "Claude Desktop or Cursor: create a token under AI Tools (MCP) in your dashboard (tokens last 90 " +
+      "days, up to 5 active). Its tools cover market snapshots, news, the economic calendar, risk " +
+      "calculation and live results; the backtest and edge-analysis tools are for paid plans. It cannot " +
+      "place orders or access your account. There is also a public JSON feed of live results. The " +
+      "Solutions pages describe AT24 for retail traders, professional traders, prop firms and, on a pilot " +
+      "basis, brokers and platforms and hedge funds and allocators.",
+  },
+  {
+    title: "Free trading calculators",
+    knowledgeType: "faq",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "Are there free calculators for position size, pip value, risk-reward and drawdown?",
+    body:
+      "Are there free calculators? Yes. The Tools page has free calculators that need no login: a " +
+      "position size calculator, a pip value calculator, a risk-reward calculator and a drawdown recovery " +
+      "calculator. They are for working out your own numbers and are not financial advice.",
   },
   {
     title: "Daily reports, market pages and methodology",
