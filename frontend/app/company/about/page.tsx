@@ -39,9 +39,10 @@ export default function AboutPage() {
             for handing you a verdict to follow blindly.
           </p>
           <p className="text-sm leading-7 text-text-3">
-            We don&apos;t sell buy-or-sell signals. Instead of a bare instruction, every analysis shows the supporting
-            and opposing evidence, an eight-category risk breakdown, and a confidence score — so you can weigh the
-            reasoning and check the work yourself.
+            We never promise results. Every analysis shows the supporting and opposing evidence, an eight-category
+            risk breakdown, and a confidence score, and the Pro Chart adds trade plans with an entry, stop and target
+            and a measured record of how past plans resolved — so you can weigh the reasoning and check the work
+            yourself. You decide, and you place any trade yourself.
           </p>
         </div>
       </section>
