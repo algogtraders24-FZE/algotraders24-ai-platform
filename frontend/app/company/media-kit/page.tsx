@@ -31,7 +31,7 @@ const FACTS: { label: string; value: string }[] = [
 ];
 
 const GOOD_TO_KNOW = [
-  "We are not a signal service and do not tell anyone when to buy or sell.",
+  "We never promise results. Trade plans in the Pro Chart are educational, come with a measured record and are not financial advice; every user decides and places their own trades.",
   "We publish our test results, including the ones that failed: see Research.",
   "Backtests and live results are informational. Past results do not guarantee future results.",
 ] as const;

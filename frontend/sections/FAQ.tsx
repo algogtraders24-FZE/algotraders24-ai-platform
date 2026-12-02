@@ -18,11 +18,11 @@ import { ChevronDown } from "lucide-react";
 export const FAQS = [
   {
     q: "What is Algotraders24 AI?",
-    a: "An AI Trading Intelligence Platform. It checks market evidence step by step — evidence, reasoning, risk, and confidence — and explains every conclusion in plain language. It is a research and decision-support tool: it never places trades for you and does not tell you what to buy or sell.",
+    a: "An AI Trading Intelligence Platform. It checks market evidence step by step — evidence, reasoning, risk, and confidence — and explains every conclusion in plain language. It is a research and decision-support tool. It does not manage your money or trade on its own: if you choose to send an order from the Pro Chart, it goes to your own MetaTrader only after you review and confirm it. It never promises results.",
   },
   {
     q: "Is this a signal service?",
-    a: "No. We don't sell buy-or-sell signals. Instead of a bare instruction, you see the supporting and opposing evidence, an eight-category risk breakdown, and a confidence score — so you can weigh the reasoning and check the work yourself.",
+    a: "Not in the sense of guaranteed calls: AT24 never promises profit. You see the supporting and opposing evidence, an eight-category risk breakdown and a confidence score. In the Pro Chart you also get trade plans with an entry, stop and target, a 0 to 100 score and a measured record of how past plans resolved, or a note to stand aside when there is no clean setup. Plans are educational, not financial advice: you decide and place any trade yourself.",
   },
   {
     q: "How does the platform work?",

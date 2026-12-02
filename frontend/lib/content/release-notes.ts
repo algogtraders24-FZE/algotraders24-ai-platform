@@ -11,6 +11,55 @@ export interface ReleaseEntry {
 
 export const RELEASE_NOTES: readonly ReleaseEntry[] = [
   {
+    date: "2026-12-02",
+    title: "Guides and Copilot answers for the new tools",
+    items: [
+      "New how-to guides in the app: Pro Chart and PRAGYA, the Execute EA, and Swing Lab / Market Board / Crypto Flow.",
+      "AT24 Copilot now answers questions about the Pro Chart, PRAGYA, the free limits, the market pages, the free calculators and the marketplace indicators.",
+      "The FAQ now describes trade plans in the Pro Chart accurately.",
+    ],
+  },
+  {
+    date: "2026-11-29",
+    title: "More indicators and a live signal record on the Pro Chart",
+    items: [
+      "AT24 demo indicators in the Indicators dropdown (Regime Pulse, Zone Pro, Divergence Pro, Setup markers, Round Levels, Expected Range, NY Opening Range and more), shown as context tools.",
+      "The plan score now has a Live record chip: how real past plans at that score resolved, once at least 30 have resolved. It is a record, not a prediction.",
+      "Drag the chart up and down to move the price range, with touch or mouse.",
+      "Swing Lab: an alignment meter over weekly, daily, 4-hour and 1-hour, and PRAGYA buttons to explain the market and check a plan.",
+    ],
+  },
+  {
+    date: "2026-11-24",
+    title: "PRAGYA voice, free limits and a longer Strategy Tester history",
+    items: [
+      "PRAGYA voice: tap to talk, answers in English or Hinglish, can change symbol and timeframe and run Analyze. It never places orders.",
+      "Pro Chart Analyze and PRAGYA are free for 30 days from first use (10 Analyze runs a day), then part of the paid plans. The chart and drawing tools stay free.",
+      "Strategy Tester: a free account gets one backtest (up to 90 days); paid plans get 30 a day. History goes back up to two years where the data source allows.",
+      "Free calculators on the Tools page: position size, pip value, risk-reward and drawdown recovery. No login needed.",
+    ],
+  },
+  {
+    date: "2026-11-22",
+    title: "The Pro Chart workstation",
+    items: [
+      "A full-window Pro Chart with a left drawing rail (trendline, ray, Fibonacci, measure, arrow and more), undo and redo, lock and eraser.",
+      "Analyze draws structure and builds a trade plan with entry, stop, target and a 0 to 100 score; it says to stand aside when there is no clean setup.",
+      "PRAGYA analysis in the side panel, a Strategy Tester drawer under the chart, and a mobile layout with a bottom sheet.",
+    ],
+  },
+  {
+    date: "2026-11-16",
+    title: "Swing Lab, Market Board and Crypto Flow",
+    items: [
+      "Swing Lab: weekly, daily and 4-hour trend and key-level map with a position-size planner and a forward scoreboard.",
+      "Market Board: a live chart with AT24 indicators, each with an honest scorecard (too few cases, no edge shown, or a measured result), plus a heatmap and correlation shifts.",
+      "Crypto Flow: buyer versus seller flow for the top coins, gold and silver perpetuals, with Flow Zones and Telegram alerts.",
+      "A Developers page for the read-only MCP server and the public live-results feed.",
+      "Edge Analyzer: rule-style checks on your history (paid plans), described as a description, not a pass or fail.",
+    ],
+  },
+  {
     date: "2026-10-18",
     title: "Licences, account moves and a simpler home page",
     items: [
