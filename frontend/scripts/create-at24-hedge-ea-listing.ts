@@ -3,7 +3,7 @@
 //   npx tsx scripts/create-at24-hedge-ea-listing.ts            -> creates/updates the listing as DRAFT (not visible)
 //   npx tsx scripts/create-at24-hedge-ea-listing.ts --publish  -> also sets publicationState PUBLISHED (owner decision)
 //
-// Evidence status (2026-12-02): the platform's own M3-M7 chain ran on the one Strategy Tester report: M3 VERIFIED, M4 PASS (regime coverage and parameter sensitivity INCONCLUSIVE), M5 PARTIAL, M7 trust LIMITED. The only evidence is one
+// Evidence status (2026-12-02): the platform's own M3-M7 chain ran on the one Strategy Tester report: M3 VERIFIED, M4 PASS (regime coverage and parameter sensitivity INCONCLUSIVE), M5 PARTIAL, M7 trust LIMITED; later the same day equity curve and regime tags were added and M5 became COMPLETE, M7 VALIDATED. The only evidence is one
 // Strategy Tester report, so the description says exactly what was verified and what was not, labels every number
 // as a simulated backtest, discloses its limits (31 % real ticks, zero commission, profit concentrated in three
 // months, no news filter in the tester, correlated orders) and never touches trustState.
@@ -52,7 +52,7 @@ Second test, same settings, another year (AT24's own simulated run): XAUUSD H1, 
 What was verified: the EA compiles with 0 errors and 0 warnings in the real MetaEditor, and the Strategy Tester runs above completed.
 Not verified: live-money use; a forward test; other brokers, instruments or market periods; the news filter on a live terminal; the licence check on every terminal.
 
-Trust Status: LIMITED. The platform verified that the evidence file matches the Strategy Tester report and its validation checks passed, but the risk analysis is only partial (drawdown and recovery are measured on closed trades, not on an equity curve, and market-regime coverage cannot be computed), and the sample is a single backtest. It is not an endorsement of future results. Run your own backtest with real ticks and commission and a demo forward test first. Requires a hedging MT5 account. Gold is volatile and trading leveraged products is risky; simulated or past results do not guarantee future results. Not financial advice.`;
+Trust Status: VALIDATED. The platform verified that the evidence file matches the Strategy Tester report, its validation checks passed, and its risk analysis is complete: drawdown and recovery were measured on an equity curve rebuilt from real 15-minute price bars between each order's own entry and exit, and every order was tagged with one of four market regimes (profit came mostly from trending and ranging high-volatility phases, and almost none from trending low-volatility phases). Validated means the evidence is consistent and complete; it is not a performance claim, and the sample is still a single backtest on one broker feed with zero commission. It is not an endorsement of future results. Run your own backtest with real ticks and commission and a demo forward test first. Requires a hedging MT5 account. Gold is volatile and trading leveraged products is risky; simulated or past results do not guarantee future results. Not financial advice.`;
 
 // ---- listing-rule checks (frontend/docs/LISTING-CHECKLIST.md) ----
 function check() {

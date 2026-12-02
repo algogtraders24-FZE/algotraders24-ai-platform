@@ -1,0 +1,46 @@
+{
+  "validationId": "REGIME_COVERAGE:150fc15ef6158603",
+  "versionId": "AT24-HEDGE-EA-v1.11",
+  "evidenceId": "150fc15ef6158603",
+  "validationType": "REGIME_COVERAGE",
+  "rulesetVersion": "none-defined",
+  "datasetIdentity": "trades[]",
+  "datasetHash": "150fc15ef6158603",
+  "inputEvidenceHash": "150fc15ef6158603",
+  "startedAt": "2026-12-02T11:37:49.837181Z",
+  "completedAt": "2026-12-02T11:37:49.848115Z",
+  "methodology": "Per-regime trade grouping using Trade.marketRegime.",
+  "parameters": {},
+  "metrics": {
+    "regimesRepresented": [
+      "RANGING_HIGH_VOL",
+      "RANGING_LOW_VOL",
+      "TRENDING_HIGH_VOL",
+      "TRENDING_LOW_VOL"
+    ],
+    "tradeCountByRegime": {
+      "RANGING_LOW_VOL": {
+        "tradeCount": 1730,
+        "netProfit": 3048.87
+      },
+      "TRENDING_LOW_VOL": {
+        "tradeCount": 1124,
+        "netProfit": 61.46
+      },
+      "TRENDING_HIGH_VOL": {
+        "tradeCount": 2597,
+        "netProfit": 20912.86
+      },
+      "RANGING_HIGH_VOL": {
+        "tradeCount": 3599,
+        "netProfit": 16310.61
+      }
+    }
+  },
+  "findings": [
+    "4 regime(s) represented across 9050 tagged trades."
+  ],
+  "warnings": [],
+  "status": "PASS",
+  "createdBy": "AT24-M4-Validation-Engine-v1.0"
+}

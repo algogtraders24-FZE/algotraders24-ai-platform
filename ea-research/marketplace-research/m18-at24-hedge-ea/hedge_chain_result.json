@@ -1,14 +1,14 @@
 {
   "_provenance": {
     "generatedBy": "generate_hedge_chain.py (AT24 Hedge EA)",
-    "generatedAt": "2026-12-01T19:06:05.944506Z",
+    "generatedAt": "2026-12-02T11:38:15.159316Z",
     "note": "Real, deterministic M3/M4/M5/M7 result from the real MT5 Strategy Tester .xlsx export - not fabricated, not a mock fixture."
   },
   "tradingSystemId": "AT24-HEDGE-EA",
   "versionId": "AT24-HEDGE-EA-v1.11",
   "m3": {
     "status": "VERIFIED",
-    "evidenceId": "4270fdb68f44f039",
+    "evidenceId": "150fc15ef6158603",
     "warnings": [
       "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'spreadModel' is null",
       "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'commissionModel' is null",
@@ -18,70 +18,70 @@
   },
   "m4": {
     "overallStatus": "PASS",
-    "evidenceId": "4270fdb68f44f039",
+    "evidenceId": "150fc15ef6158603",
     "recordStatuses": {
       "SAMPLE_SIZE": "PASS",
       "OUT_OF_SAMPLE": "PASS",
       "WALK_FORWARD": "PASS",
       "TEMPORAL_STABILITY": "PASS",
-      "REGIME_COVERAGE": "INCONCLUSIVE",
+      "REGIME_COVERAGE": "PASS",
       "PERFORMANCE_DISTRIBUTION": "PASS",
       "PARAMETER_SENSITIVITY": "INCONCLUSIVE"
     }
   },
   "m5": {
-    "status": "PARTIAL",
-    "riskAnalysisId": "316e9e47d793b562",
-    "riskAnalysisHash": "316e9e47d793b562",
+    "status": "COMPLETE",
+    "riskAnalysisId": "21759d4b0ec81fdd",
+    "riskAnalysisHash": "21759d4b0ec81fdd",
     "dataQuality": {
-      "drawdown": "LIMITED",
+      "drawdown": "AVAILABLE",
       "lossDistribution": "AVAILABLE",
       "winDistribution": "AVAILABLE",
       "expectancy": "AVAILABLE",
       "lossStreaks": "AVAILABLE",
-      "recovery": "LIMITED",
+      "recovery": "AVAILABLE",
       "tailRisk": "AVAILABLE",
       "concentration": "AVAILABLE",
       "temporalRisk": "AVAILABLE",
-      "regimeRisk": "UNAVAILABLE",
+      "regimeRisk": "AVAILABLE",
       "exposureRisk": "AVAILABLE",
       "costRisk": "AVAILABLE"
     }
   },
   "m7": {
-    "status": "LIMITED",
-    "reasonCode": "RISK_ANALYSIS_PARTIAL",
-    "explanation": "Evidence and Validation are sufficient, but RiskAnalysis (M5) is PARTIAL -- incomplete dimensions: drawdown, recovery, regimeRisk.",
-    "id": "72423074cfe92e3d",
-    "generatedAt": "2026-12-01T19:06:06.947088Z"
+    "status": "VALIDATED",
+    "reasonCode": "VALIDATION_COMPLETE",
+    "explanation": "Evidence integrity is verified, Validation (M4) supports it (overallStatus=PASS), RiskAnalysis (M5) is COMPLETE, and 1 independent historical observations have been recorded.",
+    "id": "d08268efc415ab08",
+    "generatedAt": "2026-12-02T11:38:16.032943Z"
   },
-  "evidenceId": "4270fdb68f44f039",
-  "evidenceHash": "4270fdb68f44f039",
-  "validationId": "4270fdb68f44f039",
-  "validationHash": "4270fdb68f44f039",
-  "riskAnalysisId": "316e9e47d793b562",
-  "riskAnalysisHash": "316e9e47d793b562",
-  "trustStatusId": "72423074cfe92e3d",
+  "evidenceId": "150fc15ef6158603",
+  "evidenceHash": "150fc15ef6158603",
+  "validationId": "150fc15ef6158603",
+  "validationHash": "150fc15ef6158603",
+  "riskAnalysisId": "21759d4b0ec81fdd",
+  "riskAnalysisHash": "21759d4b0ec81fdd",
+  "trustStatusId": "d08268efc415ab08",
   "lastEvidenceAt": "2026-10-26T16:12:49",
   "m4_full": {
-    "evidenceId": "4270fdb68f44f039",
+    "evidenceId": "150fc15ef6158603",
     "versionId": "AT24-HEDGE-EA-v1.11",
-    "datasetHash": "838d4f510418a23e",
+    "datasetHash": "ae2fb9e0d05576e7",
     "engineVersion": "AT24-M4-Validation-Engine-v1.0",
     "methodologyVersion": "M4-methodology-v1",
     "overallStatus": "PASS",
     "records": [
       {
-        "validationId": "SAMPLE_SIZE:4270fdb68f44f039",
+        "validationId": "SAMPLE_SIZE:150fc15ef6158603",
         "versionId": "AT24-HEDGE-EA-v1.11",
-        "evidenceId": "4270fdb68f44f039",
+        "evidenceId": "150fc15ef6158603",
         "validationType": "SAMPLE_SIZE",
         "rulesetVersion": "none-defined",
         "datasetIdentity": "trades[]",
-        "datasetHash": "838d4f510418a23e",
-        "inputEvidenceHash": "4270fdb68f44f039",
-        "startedAt": "2026-12-01T19:05:57.930969Z",
-        "completedAt": "2026-12-01T19:05:58.331997Z",
+        "datasetHash": "ae2fb9e0d05576e7",
+        "inputEvidenceHash": "150fc15ef6158603",
+        "startedAt": "2026-12-02T11:38:01.975565Z",
+        "completedAt": "2026-12-02T11:38:02.371867Z",
         "methodology": "Direct count/duration measurement, no acceptance threshold applied.",
         "parameters": {},
         "metrics": {
@@ -104,16 +104,16 @@
         "createdBy": "AT24-M4-Validation-Engine-v1.0"
       },
       {
-        "validationId": "OUT_OF_SAMPLE:4270fdb68f44f039",
+        "validationId": "OUT_OF_SAMPLE:150fc15ef6158603",
         "versionId": "AT24-HEDGE-EA-v1.11",
-        "evidenceId": "4270fdb68f44f039",
+        "evidenceId": "150fc15ef6158603",
         "validationType": "OUT_OF_SAMPLE",
         "rulesetVersion": "none-defined",
         "datasetIdentity": "trades[]",
-        "datasetHash": "838d4f510418a23e",
-        "inputEvidenceHash": "4270fdb68f44f039",
-        "startedAt": "2026-12-01T19:05:58.332996Z",
-        "completedAt": "2026-12-01T19:05:59.986816Z",
+        "datasetHash": "ae2fb9e0d05576e7",
+        "inputEvidenceHash": "150fc15ef6158603",
+        "startedAt": "2026-12-02T11:38:02.371867Z",
+        "completedAt": "2026-12-02T11:38:03.452073Z",
         "methodology": "Time-based split at 80% of [first trade, last trade] duration (M4-methodology-v1).",
         "parameters": {
           "splitRatio": 0.8,
@@ -177,16 +177,16 @@
         "createdBy": "AT24-M4-Validation-Engine-v1.0"
       },
       {
-        "validationId": "WALK_FORWARD:4270fdb68f44f039",
+        "validationId": "WALK_FORWARD:150fc15ef6158603",
         "versionId": "AT24-HEDGE-EA-v1.11",
-        "evidenceId": "4270fdb68f44f039",
+        "evidenceId": "150fc15ef6158603",
         "validationType": "WALK_FORWARD",
         "rulesetVersion": "none-defined",
         "datasetIdentity": "trades[]",
-        "datasetHash": "838d4f510418a23e",
-        "inputEvidenceHash": "4270fdb68f44f039",
-        "startedAt": "2026-12-01T19:05:59.986816Z",
-        "completedAt": "2026-12-01T19:06:01.123951Z",
+        "datasetHash": "ae2fb9e0d05576e7",
+        "inputEvidenceHash": "150fc15ef6158603",
+        "startedAt": "2026-12-02T11:38:03.452073Z",
+        "completedAt": "2026-12-02T11:38:04.086327Z",
         "methodology": "Expanding-window, one test window per calendar year (M4-methodology-v1). Never collapsed into a single score.",
         "parameters": {
           "windowDefinition": "calendar-year",
@@ -259,16 +259,16 @@
         "createdBy": "AT24-M4-Validation-Engine-v1.0"
       },
       {
-        "validationId": "TEMPORAL_STABILITY:4270fdb68f44f039",
+        "validationId": "TEMPORAL_STABILITY:150fc15ef6158603",
         "versionId": "AT24-HEDGE-EA-v1.11",
-        "evidenceId": "4270fdb68f44f039",
+        "evidenceId": "150fc15ef6158603",
         "validationType": "TEMPORAL_STABILITY",
         "rulesetVersion": "none-defined",
         "datasetIdentity": "trades[]",
-        "datasetHash": "838d4f510418a23e",
-        "inputEvidenceHash": "4270fdb68f44f039",
-        "startedAt": "2026-12-01T19:06:01.125952Z",
-        "completedAt": "2026-12-01T19:06:01.743391Z",
+        "datasetHash": "ae2fb9e0d05576e7",
+        "inputEvidenceHash": "150fc15ef6158603",
+        "startedAt": "2026-12-02T11:38:04.087886Z",
+        "completedAt": "2026-12-02T11:38:04.543639Z",
         "methodology": "Calendar-period aggregation (month/quarter/year) plus inter-trade gap and best-single-period concentration.",
         "parameters": {},
         "metrics": {
@@ -422,40 +422,62 @@
         "createdBy": "AT24-M4-Validation-Engine-v1.0"
       },
       {
-        "validationId": "REGIME_COVERAGE:4270fdb68f44f039",
+        "validationId": "REGIME_COVERAGE:150fc15ef6158603",
         "versionId": "AT24-HEDGE-EA-v1.11",
-        "evidenceId": "4270fdb68f44f039",
+        "evidenceId": "150fc15ef6158603",
         "validationType": "REGIME_COVERAGE",
         "rulesetVersion": "none-defined",
         "datasetIdentity": "trades[]",
-        "datasetHash": "838d4f510418a23e",
-        "inputEvidenceHash": "4270fdb68f44f039",
-        "startedAt": "2026-12-01T19:06:01.747390Z",
-        "completedAt": "2026-12-01T19:06:01.755384Z",
-        "methodology": "Per-regime trade grouping using Trade.marketRegime, when present.",
+        "datasetHash": "ae2fb9e0d05576e7",
+        "inputEvidenceHash": "150fc15ef6158603",
+        "startedAt": "2026-12-02T11:38:04.545638Z",
+        "completedAt": "2026-12-02T11:38:04.563148Z",
+        "methodology": "Per-regime trade grouping using Trade.marketRegime.",
         "parameters": {},
         "metrics": {
-          "regimesRepresented": [],
-          "tradeCountByRegime": {}
+          "regimesRepresented": [
+            "RANGING_HIGH_VOL",
+            "RANGING_LOW_VOL",
+            "TRENDING_HIGH_VOL",
+            "TRENDING_LOW_VOL"
+          ],
+          "tradeCountByRegime": {
+            "RANGING_LOW_VOL": {
+              "tradeCount": 1730,
+              "netProfit": 3048.87
+            },
+            "TRENDING_LOW_VOL": {
+              "tradeCount": 1124,
+              "netProfit": 61.46
+            },
+            "TRENDING_HIGH_VOL": {
+              "tradeCount": 2597,
+              "netProfit": 20912.86
+            },
+            "RANGING_HIGH_VOL": {
+              "tradeCount": 3599,
+              "netProfit": 16310.61
+            }
+          }
         },
         "findings": [
-          "No trades in this Evidence carry a marketRegime tag -- regime coverage cannot be computed for this Evidence. No regime classifier exists yet in this research program (see design doc section 11); this is reported honestly, not fabricated."
+          "4 regime(s) represented across 9050 tagged trades."
         ],
         "warnings": [],
-        "status": "INCONCLUSIVE",
+        "status": "PASS",
         "createdBy": "AT24-M4-Validation-Engine-v1.0"
       },
       {
-        "validationId": "PERFORMANCE_DISTRIBUTION:4270fdb68f44f039",
+        "validationId": "PERFORMANCE_DISTRIBUTION:150fc15ef6158603",
         "versionId": "AT24-HEDGE-EA-v1.11",
-        "evidenceId": "4270fdb68f44f039",
+        "evidenceId": "150fc15ef6158603",
         "validationType": "PERFORMANCE_DISTRIBUTION",
         "rulesetVersion": "none-defined",
         "datasetIdentity": "trades[]",
-        "datasetHash": "838d4f510418a23e",
-        "inputEvidenceHash": "4270fdb68f44f039",
-        "startedAt": "2026-12-01T19:06:01.755384Z",
-        "completedAt": "2026-12-01T19:06:01.920078Z",
+        "datasetHash": "ae2fb9e0d05576e7",
+        "inputEvidenceHash": "150fc15ef6158603",
+        "startedAt": "2026-12-02T11:38:04.563148Z",
+        "completedAt": "2026-12-02T11:38:04.722852Z",
         "methodology": "Distribution statistics beyond total return: median, expectancy, streaks, top-decile concentration.",
         "parameters": {},
         "metrics": {
@@ -483,16 +505,16 @@
         "createdBy": "AT24-M4-Validation-Engine-v1.0"
       },
       {
-        "validationId": "PARAMETER_SENSITIVITY:4270fdb68f44f039",
+        "validationId": "PARAMETER_SENSITIVITY:150fc15ef6158603",
         "versionId": "AT24-HEDGE-EA-v1.11",
-        "evidenceId": "4270fdb68f44f039",
+        "evidenceId": "150fc15ef6158603",
         "validationType": "PARAMETER_SENSITIVITY",
         "rulesetVersion": "none-defined",
         "datasetIdentity": "n/a",
-        "datasetHash": "838d4f510418a23e",
-        "inputEvidenceHash": "4270fdb68f44f039",
-        "startedAt": "2026-12-01T19:06:01.920078Z",
-        "completedAt": "2026-12-01T19:06:01.920078Z",
+        "datasetHash": "ae2fb9e0d05576e7",
+        "inputEvidenceHash": "150fc15ef6158603",
+        "startedAt": "2026-12-02T11:38:04.722852Z",
+        "completedAt": "2026-12-02T11:38:04.722852Z",
         "methodology": "Baseline-vs-perturbed-configuration comparison (framework only -- see design doc section 12).",
         "parameters": {},
         "metrics": {},
@@ -506,29 +528,29 @@
     ]
   },
   "m5_full": {
-    "riskAnalysisId": "316e9e47d793b562",
+    "riskAnalysisId": "21759d4b0ec81fdd",
     "versionId": "AT24-HEDGE-EA-v1.11",
-    "evidenceId": "4270fdb68f44f039",
-    "validationId": "b944048224809ba7",
+    "evidenceId": "150fc15ef6158603",
+    "validationId": "b9638b05ed0ff66e",
     "rulesetVersion": "none-defined",
     "methodologyVersion": "M5-methodology-v1",
-    "inputEvidenceHash": "4270fdb68f44f039",
-    "inputValidationHash": "b944048224809ba7",
-    "generatedAt": "2026-12-01T19:06:05.786230Z",
+    "inputEvidenceHash": "150fc15ef6158603",
+    "inputValidationHash": "b9638b05ed0ff66e",
+    "generatedAt": "2026-12-02T11:38:14.984814Z",
     "drawdown": {
-      "curveType": "balance (trade-close), NOT intraday equity -- see design doc section 8",
-      "equityDrawdownAvailable": false,
+      "curveType": "equity (real M15 mark-to-market, reconstructed from real price bars between each trade's own real entry/exit)",
+      "equityDrawdownAvailable": true,
       "balanceDrawdownAvailable": true,
-      "maxDrawdown": 2177.11,
-      "maxDrawdownPercent": 0.0545,
-      "maxDrawdownDurationDays": 112,
-      "averageDrawdown": 234.72,
-      "medianDrawdown": 149.21,
-      "drawdownFrequency": 118,
-      "episodeCount": 118,
+      "maxDrawdown": 5873.04,
+      "maxDrawdownPercent": 0.1402,
+      "maxDrawdownDurationDays": 21,
+      "averageDrawdown": 1511.1,
+      "medianDrawdown": 1133.82,
+      "drawdownFrequency": 65,
+      "episodeCount": 65,
       "unrecoveredEpisodes": 1,
-      "dataQuality": "LIMITED",
-      "note": "DRAWDOWN_ANALYSIS_LIMITED: no intraday/tick equity series exists in this Evidence (Evidence.curves is empty) -- figures above are BALANCE drawdown (closed trades only), not EQUITY drawdown."
+      "dataQuality": "AVAILABLE",
+      "note": null
     },
     "lossDistribution": {
       "count": 2824,
@@ -591,12 +613,12 @@
       "dataQuality": "AVAILABLE"
     },
     "recovery": {
-      "recoveryEpisodes": 117,
+      "recoveryEpisodes": 64,
       "unrecoveredEpisodesAtEndOfPeriod": 1,
-      "averageRecoveryDurationDays": 4.3,
-      "percentOfPeriodBelowPriorPeak": 0.7704,
-      "dataQuality": "LIMITED",
-      "note": "Recovery timing is reconstructed from the same balance-level (trade-close) equity curve as drawdown -- not intraday equity. See drawdown section."
+      "averageRecoveryDurationDays": 8.5,
+      "percentOfPeriodBelowPriorPeak": 0.8897,
+      "dataQuality": "AVAILABLE",
+      "note": "Recovery timing uses the real reconstructed M15 equity curve (see drawdown section's curveType)."
     },
     "tailRisk": {
       "worst1Trade": -70.88,
@@ -607,7 +629,7 @@
       "worst10SharePctOfGrossLoss": 0.0101,
       "P95Loss": 27.6,
       "P99Loss": 36.38,
-      "largestDrawdown": 2177.11,
+      "largestDrawdown": 5873.04,
       "worstLossStreakCapitalImpact": -624.13,
       "dataQuality": "AVAILABLE",
       "note": null
@@ -658,9 +680,29 @@
       "note": "Per-year drawdown/loss-streak computed fresh here (not in M4's TEMPORAL_STABILITY, which only tracked net profit/PF per period)."
     },
     "regimeRisk": {
-      "dataQuality": "UNAVAILABLE",
-      "note": "REGIME_DATA_UNAVAILABLE: no trades in this Evidence carry a marketRegime tag. No regime classifier exists yet in this research program -- not inferred.",
-      "riskByRegime": {}
+      "dataQuality": "AVAILABLE",
+      "riskByRegime": {
+        "RANGING_LOW_VOL": {
+          "tradeCount": 1730,
+          "netProfit": 3048.87,
+          "largestLoss": -27.3
+        },
+        "TRENDING_LOW_VOL": {
+          "tradeCount": 1124,
+          "netProfit": 61.46,
+          "largestLoss": -42.1
+        },
+        "TRENDING_HIGH_VOL": {
+          "tradeCount": 2597,
+          "netProfit": 20912.86,
+          "largestLoss": -70.88
+        },
+        "RANGING_HIGH_VOL": {
+          "tradeCount": 3599,
+          "netProfit": 16310.61,
+          "largestLoss": -61.82
+        }
+      }
     },
     "exposureRisk": {
       "positionSize": {
@@ -694,32 +736,30 @@
       "note": "spreadModel is UNKNOWN (not zero) -- the source report doesn't expose it; commission/swap above are real measured values, independent of this gap."
     },
     "dataQuality": {
-      "drawdown": "LIMITED",
+      "drawdown": "AVAILABLE",
       "lossDistribution": "AVAILABLE",
       "winDistribution": "AVAILABLE",
       "expectancy": "AVAILABLE",
       "lossStreaks": "AVAILABLE",
-      "recovery": "LIMITED",
+      "recovery": "AVAILABLE",
       "tailRisk": "AVAILABLE",
       "concentration": "AVAILABLE",
       "temporalRisk": "AVAILABLE",
-      "regimeRisk": "UNAVAILABLE",
+      "regimeRisk": "AVAILABLE",
       "exposureRisk": "AVAILABLE",
       "costRisk": "AVAILABLE"
     },
     "findings": [
-      "Max drawdown (balance): 2177.11 (0.0545), 118 drawdown episodes, 1 unrecovered at end of period.",
+      "Max drawdown (balance): 5873.04 (0.1402), 65 drawdown episodes, 1 unrecovered at end of period.",
       "Expectancy per trade: 4.4568. Max consecutive losses: 35."
     ],
     "warnings": [],
     "limitations": [
-      "DRAWDOWN_ANALYSIS_LIMITED: no intraday/tick equity series exists in this Evidence (Evidence.curves is empty) -- figures above are BALANCE drawdown (closed trades only), not EQUITY drawdown.",
-      "Recovery timing is reconstructed from the same balance-level (trade-close) equity curve as drawdown -- not intraday equity. See drawdown section.",
-      "REGIME_DATA_UNAVAILABLE: no trades in this Evidence carry a marketRegime tag. No regime classifier exists yet in this research program -- not inferred.",
+      "Recovery timing uses the real reconstructed M15 equity curve (see drawdown section's curveType).",
       "spreadModel is UNKNOWN (not zero) -- the source report doesn't expose it; commission/swap above are real measured values, independent of this gap."
     ],
-    "status": "PARTIAL",
-    "riskAnalysisHash": "316e9e47d793b562",
+    "status": "COMPLETE",
+    "riskAnalysisHash": "21759d4b0ec81fdd",
     "createdBy": "AT24-M5-Risk-Analysis-Engine-v1.0"
   },
   "m6_full": [
@@ -730,8 +770,8 @@
       "validationId": null,
       "riskAnalysisId": null,
       "eventType": "SYSTEM_CREATED",
-      "observedAt": "2026-12-01T19:06:05.944506Z",
-      "recordedAt": "2026-12-01T19:06:05.944506Z",
+      "observedAt": "2026-12-02T11:38:15.159316Z",
+      "recordedAt": "2026-12-02T11:38:15.159316Z",
       "source": "AT24-M6-History-Engine-v1.0",
       "sourceHash": null,
       "payload": {
@@ -742,8 +782,8 @@
       "rulesetVersion": "none-defined",
       "methodologyVersion": "M6-methodology-v1",
       "createdBy": "AT24-M6-History-Engine-v1.0",
-      "historyEventId": "09f570622b29f3c0",
-      "contentHash": "09f570622b29f3c0"
+      "historyEventId": "9c2508b144bb8909",
+      "contentHash": "9c2508b144bb8909"
     },
     {
       "tradingSystemId": "AT24-HEDGE-EA",
@@ -752,55 +792,55 @@
       "validationId": null,
       "riskAnalysisId": null,
       "eventType": "VERSION_CREATED",
-      "observedAt": "2026-12-01T19:06:05.944506Z",
-      "recordedAt": "2026-12-01T19:06:05.944506Z",
+      "observedAt": "2026-12-02T11:38:15.159316Z",
+      "recordedAt": "2026-12-02T11:38:15.159316Z",
       "source": "AT24-M6-History-Engine-v1.0",
       "sourceHash": null,
       "payload": {
         "versionId": "AT24-HEDGE-EA-v1.11"
       },
-      "previousEventId": "09f570622b29f3c0",
-      "previousEventHash": "09f570622b29f3c0",
+      "previousEventId": "9c2508b144bb8909",
+      "previousEventHash": "9c2508b144bb8909",
       "rulesetVersion": "none-defined",
       "methodologyVersion": "M6-methodology-v1",
       "createdBy": "AT24-M6-History-Engine-v1.0",
-      "historyEventId": "2c6910d137cffc26",
-      "contentHash": "2c6910d137cffc26"
+      "historyEventId": "6f00049e183df286",
+      "contentHash": "6f00049e183df286"
     },
     {
       "tradingSystemId": "AT24-HEDGE-EA",
       "versionId": "AT24-HEDGE-EA-v1.11",
-      "evidenceId": "4270fdb68f44f039",
+      "evidenceId": "150fc15ef6158603",
       "validationId": null,
       "riskAnalysisId": null,
       "eventType": "EVIDENCE_ADDED",
       "observedAt": "2026-10-26T16:12:49",
-      "recordedAt": "2026-12-01T19:06:05.944506Z",
+      "recordedAt": "2026-12-02T11:38:15.159316Z",
       "source": "AT24-M2-Evidence-Engine-v0.2",
-      "sourceHash": "4270fdb68f44f039",
+      "sourceHash": "150fc15ef6158603",
       "payload": {
         "sourceAdapter": "mt5-deals-table-xlsx-v1",
         "tradeCount": 9050
       },
-      "previousEventId": "2c6910d137cffc26",
-      "previousEventHash": "2c6910d137cffc26",
+      "previousEventId": "6f00049e183df286",
+      "previousEventHash": "6f00049e183df286",
       "rulesetVersion": "none-defined",
       "methodologyVersion": "M6-methodology-v1",
       "createdBy": "AT24-M6-History-Engine-v1.0",
-      "historyEventId": "01fce6f4f662e8c7",
-      "contentHash": "01fce6f4f662e8c7"
+      "historyEventId": "328202f86e534002",
+      "contentHash": "328202f86e534002"
     },
     {
       "tradingSystemId": "AT24-HEDGE-EA",
       "versionId": "AT24-HEDGE-EA-v1.11",
-      "evidenceId": "4270fdb68f44f039",
+      "evidenceId": "150fc15ef6158603",
       "validationId": null,
       "riskAnalysisId": null,
       "eventType": "EVIDENCE_VERIFIED",
-      "observedAt": "2026-12-01T19:06:05.944506Z",
-      "recordedAt": "2026-12-01T19:06:05.944506Z",
+      "observedAt": "2026-12-02T11:38:15.159316Z",
+      "recordedAt": "2026-12-02T11:38:15.159316Z",
       "source": "AT24-M3-Evidence-Verifier-v1.0",
-      "sourceHash": "4270fdb68f44f039",
+      "sourceHash": "150fc15ef6158603",
       "payload": {
         "m3Status": "VERIFIED",
         "warnings": [
@@ -810,25 +850,25 @@
           "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'tickDataQuality' is null"
         ]
       },
-      "previousEventId": "01fce6f4f662e8c7",
-      "previousEventHash": "01fce6f4f662e8c7",
+      "previousEventId": "328202f86e534002",
+      "previousEventHash": "328202f86e534002",
       "rulesetVersion": "none-defined",
       "methodologyVersion": "M6-methodology-v1",
       "createdBy": "AT24-M6-History-Engine-v1.0",
-      "historyEventId": "5bbef05165467f83",
-      "contentHash": "5bbef05165467f83"
+      "historyEventId": "62f720e9aa9c6b3e",
+      "contentHash": "62f720e9aa9c6b3e"
     },
     {
       "tradingSystemId": "AT24-HEDGE-EA",
       "versionId": "AT24-HEDGE-EA-v1.11",
-      "evidenceId": "4270fdb68f44f039",
-      "validationId": "4270fdb68f44f039",
+      "evidenceId": "150fc15ef6158603",
+      "validationId": "150fc15ef6158603",
       "riskAnalysisId": null,
       "eventType": "VALIDATION_COMPLETED",
-      "observedAt": "2026-12-01T19:06:05.944506Z",
-      "recordedAt": "2026-12-01T19:06:05.944506Z",
+      "observedAt": "2026-12-02T11:38:15.159316Z",
+      "recordedAt": "2026-12-02T11:38:15.159316Z",
       "source": "AT24-M4-Validation-Engine-v1.0",
-      "sourceHash": "4270fdb68f44f039",
+      "sourceHash": "150fc15ef6158603",
       "payload": {
         "overallStatus": "PASS",
         "recordStatuses": {
@@ -836,54 +876,54 @@
           "OUT_OF_SAMPLE": "PASS",
           "WALK_FORWARD": "PASS",
           "TEMPORAL_STABILITY": "PASS",
-          "REGIME_COVERAGE": "INCONCLUSIVE",
+          "REGIME_COVERAGE": "PASS",
           "PERFORMANCE_DISTRIBUTION": "PASS",
           "PARAMETER_SENSITIVITY": "INCONCLUSIVE"
         }
       },
-      "previousEventId": "5bbef05165467f83",
-      "previousEventHash": "5bbef05165467f83",
+      "previousEventId": "62f720e9aa9c6b3e",
+      "previousEventHash": "62f720e9aa9c6b3e",
       "rulesetVersion": "none-defined",
       "methodologyVersion": "M6-methodology-v1",
       "createdBy": "AT24-M6-History-Engine-v1.0",
-      "historyEventId": "13ffbfd23d8c0fbf",
-      "contentHash": "13ffbfd23d8c0fbf"
+      "historyEventId": "3ae68a63ec43cc2a",
+      "contentHash": "3ae68a63ec43cc2a"
     },
     {
       "tradingSystemId": "AT24-HEDGE-EA",
       "versionId": "AT24-HEDGE-EA-v1.11",
-      "evidenceId": "4270fdb68f44f039",
-      "validationId": "4270fdb68f44f039",
-      "riskAnalysisId": "316e9e47d793b562",
+      "evidenceId": "150fc15ef6158603",
+      "validationId": "150fc15ef6158603",
+      "riskAnalysisId": "21759d4b0ec81fdd",
       "eventType": "RISK_ANALYSIS_COMPLETED",
-      "observedAt": "2026-12-01T19:06:05.944506Z",
-      "recordedAt": "2026-12-01T19:06:05.944506Z",
+      "observedAt": "2026-12-02T11:38:15.159316Z",
+      "recordedAt": "2026-12-02T11:38:15.159316Z",
       "source": "AT24-M5-Risk-Analysis-Engine-v1.0",
-      "sourceHash": "316e9e47d793b562",
+      "sourceHash": "21759d4b0ec81fdd",
       "payload": {
-        "status": "PARTIAL",
+        "status": "COMPLETE",
         "dataQuality": {
-          "drawdown": "LIMITED",
+          "drawdown": "AVAILABLE",
           "lossDistribution": "AVAILABLE",
           "winDistribution": "AVAILABLE",
           "expectancy": "AVAILABLE",
           "lossStreaks": "AVAILABLE",
-          "recovery": "LIMITED",
+          "recovery": "AVAILABLE",
           "tailRisk": "AVAILABLE",
           "concentration": "AVAILABLE",
           "temporalRisk": "AVAILABLE",
-          "regimeRisk": "UNAVAILABLE",
+          "regimeRisk": "AVAILABLE",
           "exposureRisk": "AVAILABLE",
           "costRisk": "AVAILABLE"
         }
       },
-      "previousEventId": "13ffbfd23d8c0fbf",
-      "previousEventHash": "13ffbfd23d8c0fbf",
+      "previousEventId": "3ae68a63ec43cc2a",
+      "previousEventHash": "3ae68a63ec43cc2a",
       "rulesetVersion": "none-defined",
       "methodologyVersion": "M6-methodology-v1",
       "createdBy": "AT24-M6-History-Engine-v1.0",
-      "historyEventId": "5cd949a3cc0f90d8",
-      "contentHash": "5cd949a3cc0f90d8"
+      "historyEventId": "378d4435a5808628",
+      "contentHash": "378d4435a5808628"
     }
   ]
 }
