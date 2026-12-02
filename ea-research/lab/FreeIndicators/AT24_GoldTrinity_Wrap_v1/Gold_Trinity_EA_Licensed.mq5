@@ -165,7 +165,7 @@ double NormalizeLot(double lot) {
    double mx = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
    double st = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
    if(st > 0) lot = MathFloor(lot / st + 1e-7) * st;
-   if(mn > 0 && lot < mn) lot = mn;
+   if(lot < mn || lot <= 0) lot = (st > 0) ? MathCeil(MathMax(mn, st) / st - 1e-7) * st : mn;   // smallest volume that is a whole step
    if(mx > 0 && lot > mx) lot = mx;
    return NormalizeDouble(lot, 8);
 }
@@ -201,15 +201,58 @@ bool VolumeWithinLimit(double lot, bool buy) {
    return (used + lot <= limit + 1e-8);
 }
 
-bool PendingAllowed(ENUM_ORDER_TYPE type, double lot, double price) {
-   if(!MarketOpen()) return false;
+void SkipNote(const string why, const double lot) {
+   static int shown = 0;
+   if(shown >= 3) return;
+   shown++;
+   Print("Order skipped: ", why, " | lot=", DoubleToString(lot, 2), " min=", SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN),
+         " step=", SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP), " max=", SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX),
+         " limit=", SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_LIMIT), " free margin=", AccountInfoDouble(ACCOUNT_MARGIN_FREE));
+}
+
+// True when the broker accepts a pending order of this volume.
+bool VolumeAccepted(ENUM_ORDER_TYPE type, double lot, double price) {
+   MqlTradeRequest rq; MqlTradeCheckResult cr;
+   ZeroMemory(rq); ZeroMemory(cr);
+   rq.action = TRADE_ACTION_PENDING; rq.symbol = _Symbol; rq.volume = lot; rq.price = price; rq.type = type;
+   return (OrderCheck(rq, cr) || cr.retcode != TRADE_RETCODE_INVALID_VOLUME);
+}
+
+// Margin all waiting pending orders of this symbol would need if they were all filled.
+double PendingMargin() {
+   double sum = 0;
+   for(int i = OrdersTotal() - 1; i >= 0; i--) {
+      if(OrderGetTicket(i) == 0 || OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      long t = OrderGetInteger(ORDER_TYPE);
+      bool buy = (t == ORDER_TYPE_BUY_STOP || t == ORDER_TYPE_BUY_LIMIT || t == ORDER_TYPE_BUY_STOP_LIMIT);
+      double m = 0;
+      if(OrderCalcMargin(buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, _Symbol, OrderGetDouble(ORDER_VOLUME_CURRENT), OrderGetDouble(ORDER_PRICE_OPEN), m)) sum += m;
+   }
+   return sum;
+}
+
+// Returns the first volume the broker accepts for this pending order (the requested one on a normal broker), or 0.
+double AcceptedLot(ENUM_ORDER_TYPE type, double lot, double price) {
+   if(!MarketOpen()) { SkipNote("market closed", lot); return 0; }
    long maxOrders = AccountInfoInteger(ACCOUNT_LIMIT_ORDERS);
-   if(maxOrders > 0 && OrdersTotal() >= maxOrders) return false;
+   if(maxOrders > 0 && OrdersTotal() >= maxOrders) { SkipNote("order limit", lot); return 0; }
    bool buy = (type == ORDER_TYPE_BUY_STOP);
-   if(!VolumeWithinLimit(lot, buy)) return false;
+   if(!VolumeAccepted(type, lot, price)) { SkipNote("invalid volume", lot); return 0; }
+   if(!VolumeWithinLimit(lot, buy)) { SkipNote("volume limit", lot); return 0; }
    double margin = 0;
-   if(!OrderCalcMargin(buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, _Symbol, lot, price, margin)) return false;
-   return (margin <= AccountInfoDouble(ACCOUNT_MARGIN_FREE));
+   if(!OrderCalcMargin(buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, _Symbol, lot, price, margin)) { SkipNote("margin calculation", lot); return 0; }
+   // all waiting orders together must fit, with a reserve, in case they are filled one after another
+   if(margin + PendingMargin() > 0.8 * AccountInfoDouble(ACCOUNT_MARGIN_FREE)) { SkipNote("not enough margin", lot); return 0; }
+   return lot;
+}
+
+// A position whose stop loss or take profit is next to the market cannot be changed or closed (broker freeze level).
+bool PositionFrozen(const ulong ticket) {
+   double freeze = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_FREEZE_LEVEL) * SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+   if(freeze <= 0 || !PositionSelectByTicket(ticket)) return false;
+   double now = PositionGetDouble(POSITION_PRICE_CURRENT);
+   double sl = PositionGetDouble(POSITION_SL), tp = PositionGetDouble(POSITION_TP);
+   return ((sl > 0 && MathAbs(now - sl) <= freeze) || (tp > 0 && MathAbs(tp - now) <= freeze));
 }
 
 //+------------------------------------------------------------------+
@@ -220,6 +263,11 @@ bool TryModify(ulong ticket, double sl, double tp, double openPrice, double curr
    double rawPoint = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
    if(freeze > 0 && MathAbs(currentPrice - openPrice) <= freeze * rawPoint) return false;
    if(!MarketOpen()) return false;
+   if(!PositionSelectByTicket(ticket)) return false;
+   double pt2 = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+   double oldSL = PositionGetDouble(POSITION_SL), oldTP = PositionGetDouble(POSITION_TP);
+   if(MathAbs(sl - oldSL) < pt2 / 2 && MathAbs(tp - oldTP) < pt2 / 2) return false;
+   if(PositionFrozen(ticket)) return false;
    double stops = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * rawPoint;
    if(sl > 0 && MathAbs(currentPrice - sl) <= stops) return false;
    if(!trade.PositionModify(ticket, sl, tp)) {
@@ -353,6 +401,7 @@ void OnTick() {
       DeleteAllPendingOrders();
    } else {
       DeleteStalePendingOrders();
+      GuardPendingMargin();
       if(IsNewBar()) PlaceBreakoutOrders();
    }
 }
@@ -606,7 +655,7 @@ void ManageTradeExits() {
       if(InpTimeStopEnabled) {
          long posTime = PositionGetInteger(POSITION_TIME);
          int minutesOpen = (int)((TimeCurrent() - posTime) / 60);
-         if(minutesOpen >= InpTimeStopMinutes && profit < 0) {
+         if(minutesOpen >= InpTimeStopMinutes && profit < 0 && MarketOpen() && !PositionFrozen(ticket)) {
             if(!trade.PositionClose(ticket))
                Print("Close failed #", ticket, " retcode:", trade.ResultRetcode(), " ", trade.ResultRetcodeDescription());
             RemoveLock(idx);
@@ -663,7 +712,7 @@ void ManageTradeExits() {
          if(g_locks[idx].active && profit > g_locks[idx].peakProfit) {
             g_locks[idx].peakProfit = profit;
          }
-         if(g_locks[idx].active && profit <= g_locks[idx].peakProfit * (InpMoonLockPercent / 100.0) && profit > 0) {
+         if(g_locks[idx].active && profit <= g_locks[idx].peakProfit * (InpMoonLockPercent / 100.0) && profit > 0 && MarketOpen() && !PositionFrozen(ticket)) {
             if(!trade.PositionClose(ticket))
                Print("Close (MoonLock) failed #", ticket, " retcode:", trade.ResultRetcode(), " ", trade.ResultRetcodeDescription());
             RemoveLock(idx);
@@ -700,7 +749,7 @@ bool CheckPropFirmLimits() {
 void CloseAllPositions() {
    for(int i = PositionsTotal() - 1; i >= 0; i--) {
       if(posInfo.SelectByIndex(i)) {
-         if(posInfo.Symbol() == _Symbol && posInfo.Magic() == InpMagicNumber) {
+         if(posInfo.Symbol() == _Symbol && posInfo.Magic() == InpMagicNumber && MarketOpen() && !PositionFrozen(posInfo.Ticket())) {
             if(!trade.PositionClose(posInfo.Ticket()))
                Print("Close failed #", posInfo.Ticket(), " retcode:", trade.ResultRetcode(), " ", trade.ResultRetcodeDescription());
          }
@@ -824,8 +873,11 @@ void PlacePending(ENUM_ORDER_TYPE type, double price, double slDist, double tpDi
    //--- SANITY GUARD 3: SL/TP validity
    if(!MathIsValidNumber(sl) || !MathIsValidNumber(tp) || sl <= 0.0 || tp <= 0.0) return;
    
+   double stopsDist = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+   if(MathAbs(price - sl) <= stopsDist || MathAbs(tp - price) <= stopsDist) return;
    lot = NormalizeLot(lot);
-   if(!PendingAllowed(type, lot, price)) return;
+   lot = AcceptedLot(type, lot, price);
+   if(lot <= 0) return;
    
    if(type == ORDER_TYPE_BUY_STOP) {
       if(!trade.BuyStop(lot, price, _Symbol, sl, tp, ORDER_TIME_GTC, 0, moduleName))
@@ -853,7 +905,7 @@ double CalculateLotSize() {
       return (lot < min_lot) ? min_lot : lot;
    } else {
       double base_lot = InpFixedLot;
-      if(InpAutoLotGrowth) {
+      if(InpAutoLotGrowth && InpAutoLotBalanceStep > 0) {
          double growth_amount = AccountInfoDouble(ACCOUNT_BALANCE) - InpAutoLotBaseBalance;
          if(growth_amount > 0) {
             int steps = (int)MathFloor(growth_amount / InpAutoLotBalanceStep);
@@ -871,6 +923,29 @@ double GetInd(int handle, int buffer, int shift) {
    return (CopyBuffer(handle, buffer, shift, 1, buf) > 0) ? buf[0] : 0;
 }
 
+// A pending order next to the market cannot be cancelled (broker freeze level).
+bool CanDeletePending(const ulong ticket) {
+   if(!OrderSelect(ticket)) return false;
+   double pt = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK), bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double gap = MathMax((double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_FREEZE_LEVEL), (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL)) * pt + (ask - bid);
+   double price = OrderGetDouble(ORDER_PRICE_OPEN);
+   long type = OrderGetInteger(ORDER_TYPE);
+   if(type == ORDER_TYPE_BUY_STOP) return (price - ask > gap);
+   if(type == ORDER_TYPE_SELL_STOP) return (bid - price > gap);
+   return true;
+}
+
+// Cancel the newest waiting orders when free margin can no longer carry all of them.
+void GuardPendingMargin() {
+   if(OrdersTotal() == 0 || !MarketOpen()) return;
+   for(int i = OrdersTotal() - 1; i >= 0 && PendingMargin() > 0.9 * AccountInfoDouble(ACCOUNT_MARGIN_FREE); i--) {
+      ulong t = OrderGetTicket(i);
+      if(t == 0 || OrderGetString(ORDER_SYMBOL) != _Symbol || OrderGetInteger(ORDER_MAGIC) != (long)InpMagicNumber) continue;
+      if(CanDeletePending(t) && !trade.OrderDelete(t)) Print("OrderDelete failed #", t, " retcode:", trade.ResultRetcode());
+   }
+}
+
 //+------------------------------------------------------------------+
 void DeleteStalePendingOrders() {
    if(!MarketOpen()) return;
@@ -879,7 +954,7 @@ void DeleteStalePendingOrders() {
       ulong t = OrderGetTicket(i);
       if(t > 0 && OrderGetString(ORDER_SYMBOL) == _Symbol && OrderGetInteger(ORDER_MAGIC) == (long)InpMagicNumber) {
          if(now - (datetime)OrderGetInteger(ORDER_TIME_SETUP) > 1800) {
-            if(!trade.OrderDelete(t)) Print("OrderDelete failed #", t, " retcode:", trade.ResultRetcode());
+            if(CanDeletePending(t) && !trade.OrderDelete(t)) Print("OrderDelete failed #", t, " retcode:", trade.ResultRetcode());
          }
       }
    }
@@ -891,7 +966,7 @@ void DeleteAllPendingOrders() {
    for(int i = OrdersTotal() - 1; i >= 0; i--) {
       ulong t = OrderGetTicket(i);
       if(t > 0 && OrderGetString(ORDER_SYMBOL) == _Symbol && OrderGetInteger(ORDER_MAGIC) == (long)InpMagicNumber) {
-         if(!trade.OrderDelete(t)) Print("OrderDelete failed #", t, " retcode:", trade.ResultRetcode());
+         if(CanDeletePending(t) && !trade.OrderDelete(t)) Print("OrderDelete failed #", t, " retcode:", trade.ResultRetcode());
       }
    }
 }
