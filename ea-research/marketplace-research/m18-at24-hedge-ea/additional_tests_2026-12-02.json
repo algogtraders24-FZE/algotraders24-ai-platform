@@ -1,0 +1,54 @@
+{
+  "note": "AT24's own Strategy Tester runs of AT24 Hedge EA v1.11 (2026-12-02), ICMarketsSC-Demo, XAUUSD H1, 1000 USD, 0.10 lot x cluster 5, tested settings. HTML reports kept outside git (large). Simulated results.",
+  "runs": [
+    {
+      "name": "2024 every tick (generated)",
+      "report": "vB_2024_tick.htm",
+      "sha256": "fc881f630cfae1f5fd94be0134820a22b5ca0b6ba2570ea612d070aeeae1fc06",
+      "period": "2024-01-01..2024-12-31",
+      "ticks": 40787954,
+      "net": 2265.86,
+      "profit_factor": 1.2,
+      "orders": 1824,
+      "win_pct": 69.85,
+      "balance_dd_relative_pct": 71.47,
+      "equity_dd_relative_pct": 72.66,
+      "months_positive": "5 of 12"
+    },
+    {
+      "name": "2025-26 every tick (generated)",
+      "report": "vA_orig_tick.htm",
+      "sha256": "0246de36794876b4c809e94dece5abdf741dcab28d8f65bef49b22adcae435cb",
+      "period": "2025-01-01..2026-10-27",
+      "ticks": 155414390,
+      "net": 67866.33,
+      "profit_factor": 2.4,
+      "orders": 9203,
+      "win_pct": 73.58,
+      "balance_dd_relative_pct": 24.33,
+      "equity_dd_relative_pct": 26.4
+    },
+    {
+      "name": "2025-26 1-minute OHLC",
+      "report": "vA_orig_m1.htm",
+      "sha256": "81e26ed94a8f669babb86d67e529cc638807094dfe0dd3ab5662a3f8c5379889",
+      "period": "2025-01-01..2026-10-27",
+      "ticks": 2574151,
+      "net": -707.44,
+      "profit_factor": 0.6,
+      "orders": 188,
+      "balance_dd_relative_pct": 70.74
+    },
+    {
+      "name": "2024 1-minute OHLC",
+      "report": "vB_2024_m1.htm",
+      "sha256": "5d9ef258ce3c7cce0ee791fe335cdf441cae297e2a1eb9ed7226a5234878e4de",
+      "period": "2024-01-01..2024-12-31",
+      "ticks": 1416323,
+      "net": -771.79,
+      "profit_factor": 0.68,
+      "orders": 269,
+      "balance_dd_relative_pct": 80.83
+    }
+  ]
+}
