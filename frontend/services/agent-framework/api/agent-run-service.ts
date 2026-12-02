@@ -27,7 +27,7 @@ import { supportAgentDefinition } from "../agents/support-agent";
 import type { AgentDefinition } from "@/types/agent-framework";
 import { generateSupportAnswerForRun, isEligibleForGeneration } from "@/services/support/generate-answer";
 import { normalizeConversationId } from "@/services/support/conversation-context";
-import { ensureSupportHandoff, shouldAutoCreateHandoff } from "@/services/support/handoff-service";
+import { ensureSupportHandoff, shouldAutoCreateHandoff, autoTicketBudgetLeft } from "@/services/support/handoff-service";
 import { buildRetrievalQuery, looksLikeFollowUp } from "@/services/support/follow-up-query";
 import { composeSupportAnswerForRun, isEligibleForComposition } from "@/services/support/compose-answer";
 import { randomUUID } from "node:crypto";
@@ -285,7 +285,7 @@ export async function advanceAgentRun(
   ) {
     const conversationId = metadataAfterGeneration.conversation?.id;
     const escalationReason = (observability.run!.output as { escalationReason?: string | null } | null)?.escalationReason;
-    if (conversationId) {
+    if (conversationId && (await autoTicketBudgetLeft(userId).catch(() => false))) {
       await ensureSupportHandoff({
         userId,
         conversationId,

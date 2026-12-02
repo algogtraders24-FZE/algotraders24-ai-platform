@@ -12,6 +12,7 @@ import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
 import { getUserOrNull } from "@/lib/auth/protectedRoute";
 import { Errors } from "@/services/backend/ErrorHandler";
+import { checkAndRecordAiRateLimit, AI_RATE_LIMIT_MESSAGE } from "@/lib/security/aiRateLimit";
 import { startAgentRun, advanceAgentRun, getAgentRun } from "@/services/agent-framework/api/agent-run-service";
 import { composeSupportAnswerStreaming, isEligibleForComposition } from "@/services/support/compose-answer";
 import { getActiveHandoffForUserConversation } from "@/services/support/handoff-service";
@@ -47,10 +48,23 @@ export const POST = withContext(async (req, ctx) => {
   }
 
   const userId = sessionUser.profile.id;
+  const limit = await checkAndRecordAiRateLimit(userId, "support_ask");
+  if (!limit.allowed) {
+    return ApiResponse.error({ code: "RATE_LIMITED", message: AI_RATE_LIMIT_MESSAGE }, ctx.requestId, 429, ctx.startedAt);
+  }
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (event: Record<string, unknown>) => controller.enqueue(ndjson(event));
+      // If the browser goes away, writing throws: stop writing but let the run finish (answer, credits and ticket stay consistent).
+      let gone = false;
+      const send = (event: Record<string, unknown>) => {
+        if (gone) return;
+        try {
+          controller.enqueue(ndjson(event));
+        } catch {
+          gone = true;
+        }
+      };
       try {
         // Flush something immediately so the response (and the first progress line) does not wait
         // for startAgentRun's database writes.
@@ -105,7 +119,11 @@ export const POST = withContext(async (req, ctx) => {
         console.error("[support-ask] failed", err);
         send({ type: "error", message: "Something went wrong while answering. Please try again." });
       } finally {
-        controller.close();
+        try {
+          controller.close();
+        } catch {
+          // already closed because the client disconnected
+        }
       }
     },
   });

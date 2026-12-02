@@ -19,6 +19,7 @@ export const POST = withContext(async (req, ctx) => {
   if (typeof body?.content !== "string" || !body.content.trim()) {
     throw Errors.validation('A JSON body with { "content" } is required');
   }
+  if (body.content.length > 8000) throw Errors.validation("A message can be at most 8000 characters");
 
   try {
     const detail = await replyAsSupportAdmin({ id, adminUserId: gate.user.profile.id, content: body.content.trim() });

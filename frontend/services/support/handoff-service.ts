@@ -80,6 +80,15 @@ export function isHandoffActive(status: SupportHandoffStatus): boolean {
  *  "how do I upgrade" question) only means a human COULD act, so the user is offered the
  *  "Connect me to the team" button instead of getting a ticket, an ops alert and a halted AI.
  *  Reads the specialist's output only; never re-derives escalation (D3). */
+/** Automatic tickets per user per day: beyond this, unresolved questions only offer the "Talk to a human" button, so a run of
+ *  nonsense questions cannot fill the queue and the support mailbox. */
+export const MAX_AUTO_TICKETS_PER_DAY = 3;
+
+export async function autoTicketBudgetLeft(userId: string): Promise<boolean> {
+  const recent = await handoffRepository.countAutomaticSince(userId, new Date(Date.now() - 86_400_000));
+  return recent < MAX_AUTO_TICKETS_PER_DAY;
+}
+
 export function shouldAutoCreateHandoff(output: { escalate?: boolean; coverage?: string } | null | undefined): boolean {
   return output?.escalate === true && output.coverage === "no-coverage";
 }
@@ -246,7 +255,11 @@ export async function reopenSupportHandoffAsUser(id: string, userId: string): Pr
   if (!row) throw new HandoffNotFoundError(id);
   if (row.status !== "RESOLVED") throw new InvalidTransitionError(row.status, "OPEN");
 
-  const updated = await handoffRepository.patch(id, { status: "OPEN", resolvedAt: null });
+  const updated = await handoffRepository.patch(id, { status: "OPEN", resolvedAt: null }).catch((err) => {
+    // another ticket of this conversation is already active (one active ticket per conversation)
+    if ((err as { code?: string })?.code === "P2002") throw new InvalidTransitionError(row.status, "OPEN");
+    throw err;
+  });
   await auditLogService.record({
     actorUserId: userId,
     action: "support_handoff.reopened",
