@@ -180,9 +180,12 @@ const DOCS: SeedDoc[] = [
     category: "product",
     canonicalQuestion: "Is this a signal service? Do you tell me when to buy or sell?",
     body:
-      "No. We don't sell buy-or-sell signals. Instead of a bare instruction, you see the supporting and opposing " +
-      "evidence, an eight-category risk breakdown, and a confidence score - so you can weigh the reasoning and " +
-      "check the work yourself.",
+      "AT24 does not sell guaranteed results and never promises profit. It gives evidence-backed " +
+      "analysis: the supporting and opposing evidence, an eight-category risk breakdown and a confidence " +
+      "score. In the Pro Chart it also builds trade plans with an entry, stop and target, a 0-100 " +
+      "confluence score and a measured record of how past plans resolved, or tells you to stand aside " +
+      "when there is no clean setup. Plans are educational descriptions with measured history, not " +
+      "financial advice; you choose and place any trade yourself.",
   },
   {
     title: "How the platform's analysis pipeline works",
@@ -283,7 +286,8 @@ const DOCS: SeedDoc[] = [
       "are reported by your own terminal and are not independently verified by a broker. If it does not show " +
       "as connected, check that WebRequest is allowed for https://www.algotraders24.ai under Tools, Options, " +
       "Expert Advisors, attach the Expert Advisor to only one chart, and allow algo trading; contact support " +
-      "if it still does not connect.",
+      "if it still does not connect. You can sync up to 5 accounts and see them together under My portfolio " +
+      "(totals, a growth chart and period results). On MetaTrader 4 each partial close counts as its own trade.",
   },
   {
     title: "Trader Edge Analyzer - analyse your MT5 trade history",
@@ -302,7 +306,10 @@ const DOCS: SeedDoc[] = [
       "details are never read. Free accounts get the summary, the terminal-match check and three breakdowns " +
       "(strategy tag, symbol, weekday). Paid plans unlock the full analysis and a PDF export created in your " +
       "browser. The analysis is informational only and is not investment advice. If the upload says the report " +
-      "layout is not recognised, re-export it with the terminal set to English.",
+      "layout is not recognised, re-export it with the terminal set to English. Paid plans also get rule-style " +
+      "checks (how concentrated your profit is in a few days, trades without a stop loss, overlap and " +
+      "hedging, very short holding times): a description of your history, not a pass or fail and not any " +
+      "firm's official check.",
   },
   {
     title: "Quant Pro - build, backtest and optimise strategies",
@@ -370,7 +377,10 @@ const DOCS: SeedDoc[] = [
       "the Expert Advisor's license key input (InpLicenseKey) on MetaTrader 5 or MetaTrader 4. The Expert " +
       "Advisor checks it against AT24 and by default binds the license to the trading account number and " +
       "server it first runs on, with one account slot. Running the same license on a second account is " +
-      "refused with an account-limit message; to move it to a different account, contact support. Some older " +
+      "refused with an account-limit message. If your broker or VPS changed, use the Change trading account " +
+      "option for that license: you can change the account 2 times in any 30 days and the next account that " +
+      "runs the Expert Advisor takes the slot; contact support if you need it sooner. A key only runs the " +
+      "product it was bought for. Some older " +
       "products use four separate license values instead of the single key; the product's setup guide says " +
       "which one applies. If the Expert Advisor reports an invalid license, check that you copied the full " +
       "string with no spaces, that WebRequest is allowed for https://www.algotraders24.ai in the terminal's " +
@@ -451,8 +461,9 @@ const DOCS: SeedDoc[] = [
       "macro and cross-asset drivers, the economic calendar, news and market structure, passed through a " +
       "deterministic reasoning, risk and confidence pipeline. The AI Signals page summarises the real market " +
       "regime, macro alignment and data quality for the core markets. The Trading Copilot lets you pick a " +
-      "market and get an indicator-based analysis in a brief format. None of them is a BUY or SELL call or a " +
-      "trade recommendation, and when data for a market is missing they say 'not available' rather than " +
+      "market and get an indicator-based analysis in a brief format. Market Intelligence and AI Signals describe " +
+      "regime, evidence and risk rather than a trade call; trade plans with entry, stop and target live in the " +
+      "Pro Chart. When data for a market is missing they say 'not available' rather than " +
       "invent a number. Smart-money-concept structure shown in these tools is descriptive context, not a " +
       "predictor of direction. Everything is informational and is not financial advice.",
   },
@@ -549,6 +560,174 @@ const DOCS: SeedDoc[] = [
       "The check usually takes a few minutes. If the verification service is not available yet, features that " +
       "depend on it open once it is switched on. If your check fails or you cannot complete it, contact human " +
       "support - an assistant cannot verify, override or reset it.",
+  },
+
+  // --- Platform refresh (2026-12-02): features shipped since the last refresh. Facts verified in code
+  // (chart-quota.ts limits, Execute EA defaults, moveAccount policy); rollout of the Execute EA is hedged.
+  {
+    title: "Pro Chart - AI annotations and trade plans",
+    knowledgeType: "product",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "What is the Pro Chart and how do the trade plans work?",
+    body:
+      "The Pro Chart (Algo Testing Pro, then Pro Chart in the sidebar) is a full-window chart " +
+      "workstation. Press Analyze and it marks structure on the chart (order blocks, fair value gaps, " +
+      "liquidity sweeps, key levels) and builds a trade plan card: entry, stop, target, a 2 to 1 " +
+      "reward-to-risk and a 0 to 100 score. The score is the share of 6 confluence checks that agree, and " +
+      "a plan needs at least 3; it is not a probability. When there is no clean setup the card says to " +
+      "stand aside and tells you why. A Live record chip shows how real past plans resolved once at least " +
+      "30 have resolved, and says it is still collecting before that. Every plan is saved under My " +
+      "signals (Strategies tab) and followed to target, stop or expiry, before spread and commission. A " +
+      "plan describes a setup with measured history; it is not a promise or financial advice, and you " +
+      "place any trade yourself.",
+  },
+  {
+    title: "Pro Chart tools - drawing, indicators, Strategy Tester, mobile",
+    knowledgeType: "product",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "What drawing tools and indicators does the Pro Chart have, and does it work on a phone?",
+    body:
+      "Drawing tools: trendline, ray, extended line, horizontal line and ray, vertical and cross line, " +
+      "Fibonacci retracement, measure, arrow and rectangle, with magnet, colour, width, undo and redo, " +
+      "lock and eraser. The Indicators dropdown has the standard overlays and panels (EMA, SMA, " +
+      "Bollinger, RSI, MACD, ATR, Stochastic, ADX, Ichimoku and more) plus a demo set of AT24 indicators " +
+      "(Regime Pulse, Zone Pro, Divergence Pro, Setup Pro, Round Levels, Expected Range, NY Opening " +
+      "Range) shown as context tools without trade plans or scorecards. Open Strategy Tester in the " +
+      "Strategies tab opens a backtest drawer under the chart. On a phone the side panel becomes a bottom " +
+      "sheet opened by the Plan and Chat button. The chart, indicators and drawing tools stay free after " +
+      "the free trial.",
+  },
+  {
+    title: "PRAGYA - the Pro Chart AI assistant and voice",
+    knowledgeType: "product",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "What is PRAGYA and can I talk to it?",
+    body:
+      "PRAGYA is the Pro Chart's AI assistant (the Chat and PRAGYA tabs). Analyze asks PRAGYA for a " +
+      "plain-language reading of the chart, and you can ask questions in chat. It may only use measured " +
+      "numbers from the chart: an answer containing a number that is not in the facts, or any promise or " +
+      "win-rate claim, is rejected. Voice: tap to talk, choose English or Hindi, and it can change the " +
+      "symbol and timeframe and run Analyze; if you speak Hindi the reply is in Hinglish. The Hey PRAGYA " +
+      "hands-free option is off until you tick it. Speech recognition and playback run in your browser " +
+      "and AT24 stores no audio. PRAGYA cannot place or change orders by voice or chat: an order is only " +
+      "sent from the Trade tab after you review and confirm it yourself.",
+  },
+  {
+    title: "Free trial and daily limits - Pro Chart, PRAGYA and the Strategy Tester",
+    knowledgeType: "faq",
+    visibility: "public",
+    category: "billing",
+    canonicalQuestion: "How many free analyses and backtests do I get, and what needs a paid plan?",
+    body:
+      "Pro Chart Analyze and PRAGYA are free for 30 days from your first use, with up to 10 Analyze runs " +
+      "and 20 PRAGYA answers per day. After that they are part of the paid plans (Pro, Elite and " +
+      "Enterprise), which allow 60 Analyze runs and 120 PRAGYA answers per day. Each Analyze uses one of " +
+      "each. Daily counts reset at 00:00 UTC. The chart, indicators and drawing tools stay free. Strategy " +
+      "Tester: free accounts get one completed backtest in total, up to 90 days; paid plans get 30 " +
+      "backtests per day, and building a strategy from plain language with AI is paid. History goes back " +
+      "up to two years for hourly and slower timeframes (shorter for fast timeframes) when the Exness " +
+      "data source is available. When you hit a limit the app says which one.",
+  },
+  {
+    title: "AT24 Execute EA - send confirmed orders to your own MetaTrader",
+    knowledgeType: "product",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "How do I place a Pro Chart order in my own MT5 or MT4?",
+    body:
+      "The AT24 Execute EA places an order planned in the Pro Chart in your own MT5 or MT4 terminal. " +
+      "Nothing is sent automatically: in the Trade tab you click Review order, then Confirm and send. " +
+      "Setup is on the Live Sync page (Execute EA card): tick the consent box and create a token (shown " +
+      "once, up to 5 devices), put the EA in the Experts folder, allow WebRequest for " +
+      "https://www.algotraders24.ai, attach it to ONE chart, paste the token and enable Algo Trading; the " +
+      "Trade tab then shows EA connected. Safety defaults: demo accounts only unless you allow live " +
+      "accounts in the EA inputs, maximum lot 0.10, 5 open positions, a 5 percent daily loss limit, a " +
+      "stop loss is required, and market orders expire after 30 seconds. The EA never sends your account " +
+      "number, name, server or password. If the Trade tab says Execute EA coming soon, it is not enabled " +
+      "for your account yet.",
+  },
+  {
+    title: "Swing Lab, Market Board and Crypto Flow",
+    knowledgeType: "product",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "What are Swing Lab, Market Board and Crypto Flow?",
+    body:
+      "Three market-context pages under Intelligence. Swing Lab maps weekly, daily and 4-hour trend and " +
+      "key levels for forex pairs, gold, silver, copper, oil and major indices, with a position-size " +
+      "planner and a forward scoreboard; it is descriptive, not a signal. Market Board is a live chart " +
+      "with AT24 indicators (Zone Pro, Divergence Pro, Absorption Map, Setup Pro and more), each with a " +
+      "scorecard that says Too few cases, No edge shown or a measured result, plus a heatmap and a " +
+      "correlation-shift table. Crypto Flow shows real buyer versus seller (taker) flow for the top coins " +
+      "plus gold and silver perpetuals; its Flow Zones show where buyers and sellers traded over 4 hours, " +
+      "24 hours or 7 days, and the forward scoreboard says collecting until there are enough cases. " +
+      "Crypto Flow alerts go to your linked Telegram for up to 6 instruments. All of it is market " +
+      "context, not signals or financial advice.",
+  },
+  {
+    title: "AT24 Arena - the AI paper-trading experiment",
+    knowledgeType: "product",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "What is the AT24 Arena?",
+    body:
+      "The AT24 Arena is a paper-trading experiment on crypto. Several AI agents, a simple rules strategy " +
+      "and a coin flip each start with 10,000 virtual USDT and trade 30 Binance spot coins every hour, so " +
+      "you can watch how they compare. No real money is involved and it is not a set of trading signals. " +
+      "With fewer than about 100 trades per account the results prove nothing, and the page says so.",
+  },
+  {
+    title: "Free tools, developers and solutions pages",
+    knowledgeType: "faq",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "Are there free calculators, an API or MCP for AI apps, and pages for brokers or prop firms?",
+    body:
+      "Free calculators need no login: position size, pip value, risk-reward and drawdown recovery (the " +
+      "Tools page). The Developers page documents the read-only AT24 MCP server " +
+      "(https://www.algotraders24.ai/api/mcp) for AI apps such as Claude Desktop or Cursor: create a " +
+      "token under AI Tools (MCP) in your dashboard (tokens last 90 days, up to 5 active). Its tools " +
+      "cover market snapshots, news, the economic calendar, risk calculation and live results; the " +
+      "backtest and edge-analysis tools are for paid plans. It cannot place orders or access your " +
+      "account. There is also a public JSON feed of live results. The Solutions pages describe AT24 for " +
+      "retail traders, professional traders, prop firms and, on a pilot basis, brokers and platforms and " +
+      "hedge funds and allocators.",
+  },
+  {
+    title: "Daily reports, market pages and methodology",
+    knowledgeType: "faq",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "What reports does AT24 publish and how are they made?",
+    body:
+      "AT24 publishes automated market reports on the Blog: daily analysis for the main instruments, a " +
+      "fundamental analysis twice a week, a calendar preview on Mondays and a weekly review on Sundays " +
+      "(weekends are crypto only). The Markets pages (gold, silver, EUR/USD, GBP/USD, USD/JPY, Bitcoin, " +
+      "Ethereum) show the expected range, yesterday's high and low, macro drivers, upcoming releases and " +
+      "the latest analyses. The Methodology page explains how the numbers are made: live data, a " +
+      "deterministic evidence pipeline, risk reported as the worst category, and AI that restates the " +
+      "evidence instead of deciding. They are produced by an automated system, not a named human analyst, " +
+      "and are not financial advice.",
+  },
+  {
+    title: "AT24 indicators and utilities on the marketplace",
+    knowledgeType: "product",
+    visibility: "public",
+    category: "products",
+    canonicalQuestion: "What indicators and utility tools does AT24 sell and how do I install them?",
+    body:
+      "Besides Expert Advisors the marketplace sells AT24 indicators and utility tools for MetaTrader 5, " +
+      "MetaTrader 4 and TradingView, for example Zone Pro, Divergence Pro, Setup Pro, Regime AI, Strategy " +
+      "Fit, Position Scanner, Trade Planner, Trade Autopsy, Edge Truth Test, History Doctor, Forward " +
+      "Ledger, Basket Closer and Prop Guardian. Each listing page states its platform, price and what it " +
+      "measures; a product built for one platform does not run on another. MetaTrader products use a " +
+      "license key (AT24-...) pasted into the license input, with WebRequest allowed for " +
+      "https://www.algotraders24.ai. The scorecards inside the indicators describe past measured cases " +
+      "and are not predictions. Listings carry a trust label: Validated by AT24, Checked from the " +
+      "seller's report, Not checked or Demo-Tested.",
   },
 ];
 
