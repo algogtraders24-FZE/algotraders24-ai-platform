@@ -154,12 +154,70 @@ double GetLastFractal(int handle, int buffer, int maxLookback = 100) {
 }
 
 //+------------------------------------------------------------------+
+//| Broker limits: lot step, volume limit, market session, margin    |
+//+------------------------------------------------------------------+
+double NormalizeLot(double lot) {
+   double mn = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   double mx = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
+   double st = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   if(st > 0) lot = MathFloor(lot / st + 1e-7) * st;
+   if(mn > 0 && lot < mn) lot = mn;
+   if(mx > 0 && lot > mx) lot = mx;
+   return NormalizeDouble(lot, 8);
+}
+
+bool MarketOpen() {
+   long mode = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_MODE);
+   if(mode == SYMBOL_TRADE_MODE_DISABLED || mode == SYMBOL_TRADE_MODE_CLOSEONLY) return false;
+   datetime now = TimeCurrent();
+   MqlDateTime dt; TimeToStruct(now, dt);
+   uint sec = (uint)(dt.hour * 3600 + dt.min * 60 + dt.sec);
+   datetime from, to;
+   bool any = false;
+   for(uint i = 0; SymbolInfoSessionTrade(_Symbol, (ENUM_DAY_OF_WEEK)dt.day_of_week, i, from, to); i++) {
+      any = true;
+      if(sec >= (uint)from && sec < (uint)to) return true;
+   }
+   return !any;
+}
+
+bool VolumeWithinLimit(double lot, bool buy) {
+   double limit = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_LIMIT);
+   if(limit <= 0) return true;
+   double used = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+      if(PositionGetSymbol(i) == _Symbol && (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) == buy)
+         used += PositionGetDouble(POSITION_VOLUME);
+   for(int i = OrdersTotal() - 1; i >= 0; i--) {
+      if(OrderGetTicket(i) == 0 || OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      long t = OrderGetInteger(ORDER_TYPE);
+      bool isBuy = (t == ORDER_TYPE_BUY || t == ORDER_TYPE_BUY_STOP || t == ORDER_TYPE_BUY_LIMIT || t == ORDER_TYPE_BUY_STOP_LIMIT);
+      if(isBuy == buy) used += OrderGetDouble(ORDER_VOLUME_CURRENT);
+   }
+   return (used + lot <= limit + 1e-8);
+}
+
+bool PendingAllowed(ENUM_ORDER_TYPE type, double lot, double price) {
+   if(!MarketOpen()) return false;
+   long maxOrders = AccountInfoInteger(ACCOUNT_LIMIT_ORDERS);
+   if(maxOrders > 0 && OrdersTotal() >= maxOrders) return false;
+   bool buy = (type == ORDER_TYPE_BUY_STOP);
+   if(!VolumeWithinLimit(lot, buy)) return false;
+   double margin = 0;
+   if(!OrderCalcMargin(buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, _Symbol, lot, price, margin)) return false;
+   return (margin <= AccountInfoDouble(ACCOUNT_MARGIN_FREE));
+}
+
+//+------------------------------------------------------------------+
 //| Freeze-window guard ke saath modify                              |
 //+------------------------------------------------------------------+
 bool TryModify(ulong ticket, double sl, double tp, double openPrice, double currentPrice, string tag) {
    long freeze = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_FREEZE_LEVEL);
    double rawPoint = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
    if(freeze > 0 && MathAbs(currentPrice - openPrice) <= freeze * rawPoint) return false;
+   if(!MarketOpen()) return false;
+   double stops = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * rawPoint;
+   if(sl > 0 && MathAbs(currentPrice - sl) <= stops) return false;
    if(!trade.PositionModify(ticket, sl, tp)) {
       Print("Modify failed (", tag, ") #", ticket, " retcode:", trade.ResultRetcode(), " ", trade.ResultRetcodeDescription());
       return false;
@@ -760,6 +818,9 @@ void PlacePending(ENUM_ORDER_TYPE type, double price, double slDist, double tpDi
    //--- SANITY GUARD 3: SL/TP validity
    if(!MathIsValidNumber(sl) || !MathIsValidNumber(tp) || sl <= 0.0 || tp <= 0.0) return;
    
+   lot = NormalizeLot(lot);
+   if(!PendingAllowed(type, lot, price)) return;
+   
    if(type == ORDER_TYPE_BUY_STOP) {
       if(!trade.BuyStop(lot, price, _Symbol, sl, tp, ORDER_TIME_GTC, 0, moduleName))
          Print("BuyStop failed: ", moduleName, " err:", GetLastError(), " retcode:", trade.ResultRetcode(), " ", trade.ResultRetcodeDescription());
@@ -806,6 +867,7 @@ double GetInd(int handle, int buffer, int shift) {
 
 //+------------------------------------------------------------------+
 void DeleteStalePendingOrders() {
+   if(!MarketOpen()) return;
    datetime now = TimeCurrent();
    for(int i = OrdersTotal() - 1; i >= 0; i--) {
       ulong t = OrderGetTicket(i);
@@ -819,6 +881,7 @@ void DeleteStalePendingOrders() {
 
 //+------------------------------------------------------------------+
 void DeleteAllPendingOrders() {
+   if(!MarketOpen()) return;
    for(int i = OrdersTotal() - 1; i >= 0; i--) {
       ulong t = OrderGetTicket(i);
       if(t > 0 && OrderGetString(ORDER_SYMBOL) == _Symbol && OrderGetInteger(ORDER_MAGIC) == (long)InpMagicNumber) {
