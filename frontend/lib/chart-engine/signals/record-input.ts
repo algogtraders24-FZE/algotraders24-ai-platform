@@ -33,12 +33,14 @@ export function parseRecordInput(body: unknown): RecordInput {
   if (typeof b.timeframe !== "string" || !isSignalTimeframe(b.timeframe)) bad("Invalid timeframe.");
   if (b.dir !== "long" && b.dir !== "short") bad("dir must be long or short.");
   if (b.entryType !== "market" && b.entryType !== "limit") bad("entryType must be market or limit.");
-  const { entry, stop, target, rr, lastClose, signalTime } = b;
-  if (!fin(entry) || !fin(stop) || !fin(target) || !fin(rr) || !fin(lastClose)) bad("entry, stop, target, rr and lastClose must be positive numbers.");
+  const { entry, stop, target, lastClose, signalTime } = b;
+  if (!fin(entry) || !fin(stop) || !fin(target) || !fin(lastClose)) bad("entry, stop, target and lastClose must be positive numbers.");
   if (typeof signalTime !== "number" || !Number.isFinite(signalTime) || signalTime < 1_000_000_000_000 || signalTime > Date.now() + 3_600_000) bad("Invalid signalTime.");
   const long = b.dir === "long";
   if (long ? !((stop as number) < (entry as number) && (entry as number) < (target as number)) : !((target as number) < (entry as number) && (entry as number) < (stop as number))) bad("stop, entry and target are not in a valid order for the direction.");
-  if ((rr as number) < 0.5 || (rr as number) > 8) bad("rr is out of range.");
+  // Reward:risk is computed from the levels, never taken from the client: it is what a hit is credited with (resultR).
+  const rr = Math.round((Math.abs((target as number) - (entry as number)) / Math.abs((entry as number) - (stop as number))) * 100) / 100;
+  if (!(rr >= 0.5 && rr <= 8)) bad("rr is out of range.");
   const score = typeof b.score === "number" && Number.isInteger(b.score) && b.score >= 0 && b.score <= 12 ? b.score : bad("Invalid score.");
   const scoreMax = typeof b.scoreMax === "number" && Number.isInteger(b.scoreMax) && b.scoreMax >= 1 && b.scoreMax <= 12 ? b.scoreMax : bad("Invalid scoreMax.");
   const confluences = Array.isArray(b.confluences) ? (b.confluences as unknown[]).filter((c): c is string => typeof c === "string").slice(0, 8).map((c) => c.slice(0, 80)) : [];
@@ -50,7 +52,7 @@ export function parseRecordInput(body: unknown): RecordInput {
     entry: entry as number,
     stop: stop as number,
     target: target as number,
-    rr: rr as number,
+    rr,
     score: score as number,
     scoreMax: scoreMax as number,
     confluences,
@@ -67,3 +69,12 @@ const price = (n: number) => n.toPrecision(8);
  */
 export const dedupeKeyOf = (i: RecordInput) => [i.symbol, i.timeframe, i.dir, i.entryType, i.entryType === "limit" ? price(i.entry) : "mkt", price(i.stop), i.signalTime].join("|");
 
+/** The first moment candles may judge a signal: after the later of the candle it was made on and the moment it was recorded. */
+export const judgedFrom = (signalTime: Date, createdAt: Date): number => Math.max(signalTime.getTime(), createdAt.getTime());
+
+/** A market plan's entry must be within half its risk of the latest close. No candles = not current. */
+export function marketEntryIsCurrent(input: { entry: number; stop: number }, candles: readonly { time: number; close: number }[]): boolean {
+  if (candles.length === 0) return false;
+  const latest = candles.reduce((a, b) => (b.time > a.time ? b : a));
+  return Math.abs(input.entry - latest.close) <= Math.abs(input.entry - input.stop) * 0.5;
+}
