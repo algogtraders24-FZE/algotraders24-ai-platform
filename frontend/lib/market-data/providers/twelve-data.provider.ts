@@ -296,8 +296,10 @@ export class TwelveDataProvider implements MarketDataProvider, SnapshotProvider,
     return candles;
   }
 
+  // timezone=UTC: without it forex and metals candle times come in the exchange's local zone (hours ahead of UTC), unlike the
+  // primary MT5 bridge, and anything comparing a candle time with the clock would be wrong while this fallback is serving.
   private async fetchTimeSeries(tdSymbol: string, interval: string, size: number, apiKey: string): Promise<Candle[]> {
-    const url = `${TIMESERIES_URL}?symbol=${encodeURIComponent(tdSymbol)}&interval=${encodeURIComponent(interval)}&outputsize=${size}&apikey=${encodeURIComponent(apiKey)}`;
+    const url = `${TIMESERIES_URL}?symbol=${encodeURIComponent(tdSymbol)}&interval=${encodeURIComponent(interval)}&outputsize=${size}&timezone=UTC&apikey=${encodeURIComponent(apiKey)}`;
 
     let res: FetchLikeResponse;
     try {

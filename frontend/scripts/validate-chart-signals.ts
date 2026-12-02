@@ -1,5 +1,6 @@
 // scripts/validate-chart-signals.ts - unit checks for the Pro Chart signal record: outcome rules, summary and the untrusted-body validation (no DB).
 // Run: npx tsx scripts/validate-chart-signals.ts
+import { readFileSync } from "node:fs";
 import { resolveOutcome, type CandleLite, type SignalForOutcome } from "../lib/chart-engine/signals/outcome";
 import { summarize } from "../lib/chart-engine/signals/stats";
 import { dedupeKeyOf, parseRecordInput, judgedFrom, marketEntryIsCurrent } from "../lib/chart-engine/signals/record-input";
@@ -80,6 +81,9 @@ const lr = liveRecordFor([...mk(4, "target", 20), ...mk(4, "stop", 20), ...mk(3,
 check("live record counts only resolved signals (target or stop) at THIS score", lr.n === 40 && lr.wins === 20 && lr.enough && lr.winRate === 0.5);
 check("fewer than the minimum resolved signals: no percentage, 'collecting' state", liveRecordFor(mk(4, "target", LIVE_RECORD_MIN - 1), 67).winRate === null && !liveRecordFor(mk(4, "target", LIVE_RECORD_MIN - 1), 67).enough);
 check("another score's signals never count", liveRecordFor(mk(5, "target", 100), 67).n === 0);
+
+// --- candle times must be comparable with the clock: the backup provider has to be asked for UTC
+check("backup provider candles are requested in UTC (like the MT5 bridge)", readFileSync("lib/market-data/providers/twelve-data.provider.ts", "utf8").includes("&timezone=UTC&apikey="));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);
