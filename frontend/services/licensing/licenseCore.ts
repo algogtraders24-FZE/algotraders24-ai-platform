@@ -76,18 +76,20 @@ export function decideActivation(
   }
 
   const existing = existingActivations.find((a) => a.deviceBindingId === requestingDeviceBindingId);
-  if (existing) {
+  if (existing?.status === "ACTIVE") {
     // Same device, same license, requested again - idempotent, never a
     // second row, never counted twice against the activation limit.
     return { action: "REACTIVATE_EXISTING", deviceBindingId: existing.deviceBindingId };
   }
 
+  // A DEACTIVATED device (moved or released) needs a free slot like any new one: otherwise an old account could come
+  // back next to the new one and the licence would run on more accounts than the policy allows.
   const activeCount = existingActivations.filter((a) => a.status === "ACTIVE").length;
   if (activeCount >= activationPolicy.maxActivations) {
     return { action: "REJECT", reason: "ACTIVATION_LIMIT_EXCEEDED", detail: `${activeCount}/${activationPolicy.maxActivations} activations already in use.` };
   }
 
-  return { action: "CREATE" };
+  return existing ? { action: "REACTIVATE_EXISTING", deviceBindingId: existing.deviceBindingId } : { action: "CREATE" };
 }
 
 // --- Runtime validation (pure) ---

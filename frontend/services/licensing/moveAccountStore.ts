@@ -2,6 +2,7 @@
 // "Change trading account" for a buyer's own licence. DB logic only (no server-only import, so scripts can test it).
 // Moves are counted from the audit log rows this function writes (action license.account_moved, targetId = licence id).
 import { prisma } from "@/lib/prisma";
+import { withLicenseLock } from "./licenseLock";
 import { MOVE_AUDIT_ACTION, WINDOW_DAYS, moveDecision, movesRemaining } from "@/lib/licensing/moveAccount";
 
 async function moveTimesFor(licenseId: string): Promise<Date[]> {
@@ -38,7 +39,7 @@ export async function moveLicenseAccount(licenseId: string, userId: string): Pro
   if (!license) return { ok: false, code: "NOT_FOUND", message: "Licence not found." };
   if (license.buyerId !== userId) return { ok: false, code: "FORBIDDEN", message: "This licence does not belong to you." };
 
-  return prisma.$transaction(async (tx) => {
+  return withLicenseLock(licenseId, async (tx) => {
     const active = await tx.activation.findMany({ where: { licenseId, status: "ACTIVE" }, select: { id: true, deviceLabel: true } });
     const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000);
     const rows = await tx.auditLog.findMany({ where: { action: MOVE_AUDIT_ACTION, targetType: "License", targetId: licenseId, createdAt: { gte: since } }, select: { createdAt: true } });

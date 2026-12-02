@@ -11,6 +11,8 @@ import { generateApiKey, hashApiKey, signLicensePayload, verifyApiKey, verifyLic
 import { decideActivation, issueLicense as coreIssueLicense, transition, validateRuntime, type ExistingActivation } from "./licenseCore";
 import { getLicenseAdapter } from "./adapters";
 import { recordLicenseAudit } from "./auditTrail";
+import { withLicenseLock } from "./licenseLock";
+import { MOVE_AUDIT_ACTION, WINDOW_DAYS, moveDecision } from "@/lib/licensing/moveAccount";
 import type { ActivationPolicy, LicensePayload, LicenseStatus, RevocationReason, RuntimeValidationResult } from "@/types/marketplace-license";
 import { DEFAULT_ACTIVATION_POLICY } from "@/types/marketplace-license";
 import type { PlatformName } from "@/types/marketplace-factory";
@@ -258,34 +260,35 @@ export async function activateLicense(params: { licenseId: string; rawApiKey: st
   if (!adapter) return { ok: false, code: "UNKNOWN_PLATFORM" };
   const deviceBindingId = adapter.deriveDeviceBindingId(params.rawDeviceInfo);
 
-  const existingRows = await prisma.activation.findMany({ where: { licenseId: license.id } });
-  const existing: ExistingActivation[] = existingRows.map((r) => ({ deviceBindingId: r.deviceBindingId, status: r.status as "ACTIVE" | "DEACTIVATED" }));
+  // Count + write under a per-licence lock, so two first activations at the same moment cannot both take the last slot.
+  const outcome = await withLicenseLock(license.id, async (tx) => {
+    const existingRows = await tx.activation.findMany({ where: { licenseId: license.id } });
+    const existing: ExistingActivation[] = existingRows.map((r) => ({ deviceBindingId: r.deviceBindingId, status: r.status as "ACTIVE" | "DEACTIVATED" }));
+    const decision = decideActivation(license.licenseStatus as LicenseStatus, license.activationPolicy as unknown as ActivationPolicy, existing, deviceBindingId);
+    if (decision.action === "REJECT") return { decision, row: null };
+    if (decision.action === "REACTIVATE_EXISTING") {
+      const row = await tx.activation.update({
+        where: { licenseId_deviceBindingId: { licenseId: license.id, deviceBindingId } },
+        data: { status: "ACTIVE", deactivatedAt: null },
+      });
+      return { decision, row };
+    }
+    const row = await tx.activation.create({ data: { licenseId: license.id, deviceBindingId, deviceLabel: params.deviceLabel, status: "ACTIVE" } });
+    if (license.licenseStatus === "ISSUED") {
+      const t = transition("ISSUED", "ACTIVATE");
+      if (t.ok) await tx.license.update({ where: { id: license.id }, data: { licenseStatus: t.next } });
+    }
+    return { decision, row };
+  });
 
-  const decision = decideActivation(license.licenseStatus as LicenseStatus, license.activationPolicy as unknown as ActivationPolicy, existing, deviceBindingId);
-
+  const { decision, row } = outcome;
   if (decision.action === "REJECT") {
     await recordLicenseAudit({ actorUserId: license.buyerId, action: "license.activated", licenseId: license.id, metadata: { result: "REJECTED", reason: decision.reason, detail: decision.detail } });
     return { ok: false, code: decision.reason, detail: decision.detail };
   }
-
-  if (decision.action === "REACTIVATE_EXISTING") {
-    const row = await prisma.activation.update({
-      where: { licenseId_deviceBindingId: { licenseId: license.id, deviceBindingId } },
-      data: { status: "ACTIVE", deactivatedAt: null },
-    });
-    await recordLicenseAudit({ actorUserId: license.buyerId, action: "license.activated", licenseId: license.id, metadata: { result: "OK", reactivated: true, deviceBindingId } });
-    return { ok: true, activationId: row.id, deviceBindingId, reactivated: true };
-  }
-
-  const row = await prisma.activation.create({ data: { licenseId: license.id, deviceBindingId, deviceLabel: params.deviceLabel, status: "ACTIVE" } });
-
-  if (license.licenseStatus === "ISSUED") {
-    const t = transition("ISSUED", "ACTIVATE");
-    if (t.ok) await prisma.license.update({ where: { id: license.id }, data: { licenseStatus: t.next } });
-  }
-
-  await recordLicenseAudit({ actorUserId: license.buyerId, action: "license.activated", licenseId: license.id, metadata: { result: "OK", reactivated: false, deviceBindingId } });
-  return { ok: true, activationId: row.id, deviceBindingId, reactivated: false };
+  const reactivated = decision.action === "REACTIVATE_EXISTING";
+  await recordLicenseAudit({ actorUserId: license.buyerId, action: "license.activated", licenseId: license.id, metadata: { result: "OK", reactivated, deviceBindingId } });
+  return { ok: true, activationId: row!.id, deviceBindingId, reactivated };
 }
 
 // --- POST /api/license/validate ---
@@ -414,24 +417,24 @@ export async function checkLicenseByKey(params: { key: unknown; account?: string
 
   const adapter = getLicenseAdapter(license.platform);
   const deviceBindingId = adapter ? adapter.deriveDeviceBindingId({ accountLogin: account, brokerServer: params.server ?? "" }) : `acct:${account}@${params.server ?? ""}`;
-  const decision = decideActivation(license.licenseStatus as LicenseStatus, policy, rows.map((r) => ({ deviceBindingId: r.deviceBindingId, status: r.status as "ACTIVE" | "DEACTIVATED" })), deviceBindingId);
-
-  if (decision.action === "REJECT") return fail("ACCOUNT_LIMIT_REACHED", `${decision.detail} Use \"Change trading account\" on your purchase page (Dashboard > Purchases) if you moved to a new account, or buy another licence.`, { activations });
-
-  if (decision.action === "REACTIVATE_EXISTING") {
-    await prisma.activation.update({ where: { licenseId_deviceBindingId: { licenseId: license.id, deviceBindingId } }, data: { status: "ACTIVE", deactivatedAt: null, lastValidatedAt: new Date() } });
-  } else {
-    try {
-      await prisma.activation.create({ data: { licenseId: license.id, deviceBindingId, deviceLabel: `${license.platform} account ${account}${params.server ? ` @ ${params.server}` : ""}`, status: "ACTIVE", lastValidatedAt: new Date() } });
-    } catch (err) {
-      // Two simultaneous first checks from the same account: the unique (licenseId, deviceBindingId) row already exists - fine.
-      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
+  // Count + write under the per-licence lock (see licenseLock.ts); the earlier `rows` read is only for the response.
+  const decision = await withLicenseLock(license.id, async (tx) => {
+    const fresh = await tx.activation.findMany({ where: { licenseId: license.id } });
+    const d = decideActivation(license.licenseStatus as LicenseStatus, policy, fresh.map((r) => ({ deviceBindingId: r.deviceBindingId, status: r.status as "ACTIVE" | "DEACTIVATED" })), deviceBindingId);
+    if (d.action === "REJECT") return d;
+    if (d.action === "REACTIVATE_EXISTING") {
+      await tx.activation.update({ where: { licenseId_deviceBindingId: { licenseId: license.id, deviceBindingId } }, data: { status: "ACTIVE", deactivatedAt: null, lastValidatedAt: new Date() } });
+      return d;
     }
+    await tx.activation.create({ data: { licenseId: license.id, deviceBindingId, deviceLabel: `${license.platform} account ${account}${params.server ? ` @ ${params.server}` : ""}`, status: "ACTIVE", lastValidatedAt: new Date() } });
     if (license.licenseStatus === "ISSUED") {
       const t = transition("ISSUED", "ACTIVATE");
-      if (t.ok) await prisma.license.update({ where: { id: license.id }, data: { licenseStatus: t.next } });
+      if (t.ok) await tx.license.update({ where: { id: license.id }, data: { licenseStatus: t.next } });
     }
-  }
+    return d;
+  });
+
+  if (decision.action === "REJECT") return fail("ACCOUNT_LIMIT_REACHED", `${decision.detail} Use \"Change trading account\" on your purchase page (Dashboard > Purchases) if you moved to a new account, or buy another licence.`, { activations });
   const nowUsed = await prisma.activation.count({ where: { licenseId: license.id, status: "ACTIVE" } });
   await recordLicenseAudit({ actorUserId: license.buyerId, action: "license.validated", licenseId: license.id, metadata: { result: "OK", via: "check", bound: true } });
   return { valid: true, ...base, activations: { used: nowUsed, allowed: policy.maxActivations }, accountBound: true };
@@ -441,7 +444,7 @@ export async function checkLicenseByKey(params: { key: unknown; account?: string
 // deactivated or nonexistent device binding is a safe no-op, not an error,
 // since the caller's desired end-state is already true). ---
 
-export async function deactivateLicense(params: { licenseId: string; rawApiKey: string; rawDeviceInfo: Record<string, string> }): Promise<{ ok: true } | { ok: false; code: "UNAUTHORIZED" | "UNKNOWN_PLATFORM" }> {
+export async function deactivateLicense(params: { licenseId: string; rawApiKey: string; rawDeviceInfo: Record<string, string> }): Promise<{ ok: true } | { ok: false; code: "UNAUTHORIZED" | "UNKNOWN_PLATFORM" } | { ok: false; code: "MOVE_LIMIT_REACHED"; message: string }> {
   const auth = await authenticateLicense(params.licenseId, params.rawApiKey);
   if (!auth.ok) return { ok: false, code: "UNAUTHORIZED" };
   const license = auth.license;
@@ -450,10 +453,23 @@ export async function deactivateLicense(params: { licenseId: string; rawApiKey: 
   if (!adapter) return { ok: false, code: "UNKNOWN_PLATFORM" };
   const deviceBindingId = adapter.deriveDeviceBindingId(params.rawDeviceInfo);
 
-  await prisma.activation.updateMany({
-    where: { licenseId: license.id, deviceBindingId, status: "ACTIVE" },
-    data: { status: "DEACTIVATED", deactivatedAt: new Date() },
+  // Freeing a slot lets another account take it, so it is the same thing as "Change trading account" and shares its limit
+  // (and its counter) - otherwise deactivate + activate would rotate one licence across any number of accounts.
+  const refusal = await withLicenseLock(license.id, async (tx) => {
+    const bound = await tx.activation.findFirst({ where: { licenseId: license.id, deviceBindingId, status: "ACTIVE" }, select: { deviceLabel: true } });
+    if (!bound) return null; // already free: nothing changes, nothing is counted
+    const usable = license.licenseStatus === "ACTIVE" || license.licenseStatus === "ISSUED";
+    if (usable) {
+      const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000);
+      const moves = await tx.auditLog.findMany({ where: { action: MOVE_AUDIT_ACTION, targetType: "License", targetId: license.id, createdAt: { gte: since } }, select: { createdAt: true } });
+      const verdict = moveDecision({ licenseStatus: license.licenseStatus, activeBindings: 1, moveTimes: moves.map((m) => m.createdAt) });
+      if (!verdict.allowed) return verdict.message;
+      await tx.auditLog.create({ data: { actorUserId: license.buyerId, action: MOVE_AUDIT_ACTION, targetType: "License", targetId: license.id, metadata: { freed: [bound.deviceLabel], result: "OK", via: "api-deactivate" } } });
+    }
+    await tx.activation.updateMany({ where: { licenseId: license.id, deviceBindingId, status: "ACTIVE" }, data: { status: "DEACTIVATED", deactivatedAt: new Date() } });
+    return null;
   });
+  if (refusal) return { ok: false, code: "MOVE_LIMIT_REACHED", message: refusal };
 
   await recordLicenseAudit({ actorUserId: license.buyerId, action: "license.deactivated", licenseId: license.id, metadata: { result: "OK", deviceBindingId } });
   return { ok: true };
