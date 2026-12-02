@@ -10,6 +10,7 @@ import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
 import { getUserOrNull } from "@/lib/auth/protectedRoute";
 import { hasQuantProAccess } from "@/lib/access/quant-pro";
+import { checkAndRecordAiRateLimit, AI_RATE_LIMIT_MESSAGE } from "@/lib/security/aiRateLimit";
 import { Errors } from "@/services/backend/ErrorHandler";
 import { algoTestService } from "@/services/algo-test/algo-test.service";
 import type { AiCompileAndRunRequest } from "@/types/algo-test";
@@ -45,6 +46,10 @@ export const POST = withContext(async (req, ctx) => {
   }
 
   const request: AiCompileAndRunRequest = { intent, startTime, endTime, ...(initialBalance !== undefined ? { initialBalance } : {}) };
+  // each call spends a model request plus a backtest: same burst limit as the other AI routes
+  const rateLimit = await checkAndRecordAiRateLimit(sessionUser.profile.id, "algo_test_ai_run");
+  if (!rateLimit.allowed) return ApiResponse.error({ code: "RATE_LIMITED", message: AI_RATE_LIMIT_MESSAGE }, ctx.requestId, 429, ctx.startedAt);
+
   const run = await algoTestService.compileAndRunAiStrategy(sessionUser.profile.id, request);
   return ApiResponse.success({ run }, ctx.requestId, 200, ctx.startedAt);
 });

@@ -39,6 +39,11 @@ export interface CreateHandoffInput {
 }
 
 export const handoffRepository = {
+  /** How many automatic (AI) tickets this user has had since `since`. */
+  async countAutomaticSince(userId: string, since: Date): Promise<number> {
+    return prisma.supportHandoff.count({ where: { userId, triggerSource: "AI_ESCALATION", createdAt: { gte: since } } });
+  },
+
   /** The active (OPEN/ASSIGNED/IN_PROGRESS) handoff for a conversation, if
    *  any - always userId-scoped (never a client-supplied one), matching
    *  agentRunRepository.getRunForUser's own ownership discipline. */

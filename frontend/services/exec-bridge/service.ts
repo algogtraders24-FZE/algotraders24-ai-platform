@@ -48,13 +48,19 @@ export class ExecOrderService {
       return { ok: false, code: "NO_EA", message: "Your AT24 Execute EA is not connected. Open MT5 or MT4, attach the EA with your token, then try again." };
     }
     await this.store.expireDue(userId, now);
-    if ((await this.store.countQueued(userId, now)) >= EXEC.maxQueuedPerUser) return { ok: false, code: "QUEUE_FULL", message: "You already have orders waiting. Wait for them or cancel one." };
-    if ((await this.store.countCreatedSince(userId, new Date(now.getTime() - 3_600_000))) >= EXEC.maxOrdersPerHour) return { ok: false, code: "RATE_LIMITED", message: "Too many orders in the last hour." };
-
-    const { row, created } = await this.store.createOrder({
-      userId, clientNonce, symbol: order.symbol, side: order.side, kind: order.kind, volume: order.volume, price: order.price ?? null, stopLoss: order.stopLoss as number,
-      takeProfit: order.takeProfit ?? null, expiresAt, planSnapshot: plan,
-    });
+    const result = await this.store.createOrderWithLimits(
+      {
+        userId, clientNonce, symbol: order.symbol, side: order.side, kind: order.kind, volume: order.volume, price: order.price ?? null, stopLoss: order.stopLoss as number,
+        takeProfit: order.takeProfit ?? null, expiresAt, planSnapshot: plan,
+      },
+      { maxQueued: EXEC.maxQueuedPerUser, maxPerHour: EXEC.maxOrdersPerHour, now },
+    );
+    if ("rejected" in result) {
+      return result.rejected === "QUEUE_FULL"
+        ? { ok: false, code: "QUEUE_FULL", message: "You already have orders waiting. Wait for them or cancel one." }
+        : { ok: false, code: "RATE_LIMITED", message: "Too many orders in the last hour." };
+    }
+    const { row, created } = result;
     return { ok: true, order: toView(row, now), created };
   }
 

@@ -46,7 +46,7 @@ import type { RequestLogType } from "@/services/tracking/RequestLogService";
 
 export type AiRateLimitType = Extract<
   RequestLogType,
-  "quant_chat" | "market_analysis" | "trading_copilot" | "algo_test_compile"
+  "quant_chat" | "market_analysis" | "trading_copilot" | "algo_test_compile" | "support_ask" | "algo_test_ai_run"
 >;
 
 const USER_BURST_WINDOW_MS = 10 * 60 * 1000;

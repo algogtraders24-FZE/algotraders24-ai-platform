@@ -30,6 +30,9 @@ export const POST = withContext(async (req, ctx) => {
     if (result.code === "UNAUTHORIZED") {
       return ApiResponse.error({ code: "UNAUTHORIZED", message: "Invalid licenseId or apiKey." }, ctx.requestId, 401, ctx.startedAt);
     }
+    if (result.code === "MOVE_LIMIT_REACHED") {
+      return ApiResponse.error({ code: "MOVE_LIMIT_REACHED", message: result.message }, ctx.requestId, 409, ctx.startedAt);
+    }
     return ApiResponse.error({ code: "UNKNOWN_PLATFORM", message: "This license's platform has no registered adapter." }, ctx.requestId, 400, ctx.startedAt);
   }
 

@@ -25,6 +25,8 @@ export const POST = withContext(async (req, ctx) => {
     throw Errors.validation('A JSON body with { "content" } is required');
   }
 
+  if (body.content.length > 4000) throw Errors.validation("A message can be at most 4000 characters");
+
   try {
     const handoff = await replyAsSupportUser(id, sessionUser.profile.id, body.content.trim());
     return ApiResponse.success({ handoff }, ctx.requestId, 201, ctx.startedAt);

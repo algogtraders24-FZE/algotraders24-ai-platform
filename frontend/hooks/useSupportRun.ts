@@ -124,6 +124,7 @@ async function askViaStream(
     throw new StreamUnavailable("network");
   }
   if (res.status === 401) throw new Error("Please sign in again to use AT24 Copilot.");
+  if (res.status === 429) throw new Error("You are asking too quickly. Please wait a few minutes and try again.");
   if (!res.ok || !res.body) throw new StreamUnavailable(`status ${res.status}`);
 
   const reader = res.body.getReader();

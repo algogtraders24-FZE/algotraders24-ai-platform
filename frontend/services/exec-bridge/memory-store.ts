@@ -36,6 +36,13 @@ export class MemoryExecStore implements ExecStore {
     this.orders.push(row);
     return { row, created: true };
   }
+  async createOrderWithLimits(data: NewExecOrder, limits: { maxQueued: number; maxPerHour: number; now: Date }) {
+    const existing = this.orders.find((o) => o.userId === data.userId && o.clientNonce === data.clientNonce);
+    if (existing) return { row: existing, created: false };
+    if ((await this.countQueued(data.userId, limits.now)) >= limits.maxQueued) return { rejected: "QUEUE_FULL" as const };
+    if ((await this.countCreatedSince(data.userId, new Date(limits.now.getTime() - 3_600_000))) >= limits.maxPerHour) return { rejected: "RATE_LIMITED" as const };
+    return this.createOrder(data);
+  }
   async countQueued(userId: string, now: Date) {
     return this.orders.filter((o) => o.userId === userId && o.status === "queued" && o.expiresAt.getTime() > now.getTime()).length;
   }

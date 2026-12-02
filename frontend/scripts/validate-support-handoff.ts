@@ -35,6 +35,8 @@ import {
   transitionSupportHandoffAsAdmin,
   replyAsSupportAdmin,
   isHandoffActive,
+  autoTicketBudgetLeft,
+  MAX_AUTO_TICKETS_PER_DAY,
   shouldAutoCreateHandoff,
   HandoffNotFoundError,
   InvalidTransitionError,
@@ -222,6 +224,44 @@ async function main(): Promise<void> {
   // ----------------------------------------------------------------
   // Structural: no second escalation engine, no INV-1 violation
   // ----------------------------------------------------------------
+
+  await test("limits: a user gets only a few automatic tickets a day; a person-requested one is not counted", async () => {
+    const budgetUser = `${TEST_USER}-budget`;
+    try {
+      assert.equal(await autoTicketBudgetLeft(budgetUser), true);
+      for (let i = 0; i < MAX_AUTO_TICKETS_PER_DAY; i++) {
+        const run = await escalatedRun(budgetUser, `budget test ${i}`);
+        await tagConversation(run.id, `conv-budget-${i}`);
+        await ensureSupportHandoff({ userId: budgetUser, conversationId: `conv-budget-${i}`, triggerSource: "AI_ESCALATION", reason: "budget", agentRunId: run.id });
+      }
+      assert.equal(await autoTicketBudgetLeft(budgetUser), false);
+    } finally {
+      await agentRunRepository._deleteRunsForUser(budgetUser);
+    }
+  });
+
+  await test("limits: reopening an old ticket while a newer one is active is refused cleanly, never a crash", async () => {
+    const first = await escalatedRun(TEST_USER, "reopen clash one");
+    await tagConversation(first.id, "conv-reopen-clash");
+    const old = await ensureSupportHandoff({ userId: TEST_USER, conversationId: "conv-reopen-clash", triggerSource: "AI_ESCALATION", reason: "one", agentRunId: first.id });
+    await assignSupportHandoff({ id: old.id, targetAdminUserId: "admin-1", actingAdminUserId: "admin-1" });
+    await transitionSupportHandoffAsAdmin({ id: old.id, toStatus: "IN_PROGRESS", actingAdminUserId: TEST_USER });
+    await transitionSupportHandoffAsAdmin({ id: old.id, toStatus: "RESOLVED", actingAdminUserId: TEST_USER });
+    const second = await escalatedRun(TEST_USER, "reopen clash two");
+    await tagConversation(second.id, "conv-reopen-clash");
+    await ensureSupportHandoff({ userId: TEST_USER, conversationId: "conv-reopen-clash", triggerSource: "AI_ESCALATION", reason: "two", agentRunId: second.id });
+    await assert.rejects(() => reopenSupportHandoffAsUser(old.id, TEST_USER), InvalidTransitionError);
+  });
+
+  await test("limits: questions are rate limited on both paths, a gone client cannot crash the stream, ticket messages are bounded", () => {
+    const ask = readFileSync(join(ROOT, "app", "api", "private", "support", "ask", "route.ts"), "utf8");
+    assert.match(ask, /checkAndRecordAiRateLimit\(userId, "support_ask"\)/);
+    assert.match(ask, /gone = true/);
+    assert.match(readFileSync(join(ROOT, "app", "api", "private", "agents", "framework", "runs", "route.ts"), "utf8"), /"support_ask"/);
+    assert.match(readFileSync(join(ROOT, "hooks", "useSupportRun.ts"), "utf8"), /res\.status === 429/);
+    assert.match(readFileSync(join(ROOT, "app", "api", "private", "support", "handoff", "[id]", "messages", "route.ts"), "utf8"), /> 4000/);
+    assert.match(readFileSync(join(ROOT, "services", "agent-framework", "api", "agent-run-service.ts"), "utf8"), /autoTicketBudgetLeft\(userId\)/);
+  });
 
   await test("structural: handoff-service.ts never imports services/knowledge-loop/** (INV-1)", () => {
     const f = join(ROOT, "services", "support", "handoff-service.ts");

@@ -55,6 +55,12 @@ export interface ExecStore {
   hasFreshDevice(userId: string, since: Date): Promise<boolean>;
   /** Idempotent on (userId, clientNonce): a repeat returns the existing row with created=false. */
   createOrder(data: NewExecOrder): Promise<{ row: ExecOrderRow; created: boolean }>;
+  /** createOrder with the per-user limits checked in the same lock, so parallel confirmations cannot pass them together. A repeat
+   *  of an existing (userId, clientNonce) returns that order without counting against any limit. */
+  createOrderWithLimits(
+    data: NewExecOrder,
+    limits: { maxQueued: number; maxPerHour: number; now: Date },
+  ): Promise<{ row: ExecOrderRow; created: boolean } | { rejected: "QUEUE_FULL" | "RATE_LIMITED" }>;
   countQueued(userId: string, now: Date): Promise<number>;
   countCreatedSince(userId: string, since: Date): Promise<number>;
   listOrders(userId: string, limit: number): Promise<ExecOrderRow[]>;

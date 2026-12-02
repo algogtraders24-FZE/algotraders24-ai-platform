@@ -31,6 +31,11 @@ export const POST = withContext(async (req, ctx) => {
       : ApiResponse.error({ code: "RATE_LIMITED", message: "Daily PRAGYA limit reached." }, ctx.requestId, 429, ctx.startedAt);
   }
 
+  // A request that gives the user nothing (provider down, rejected answer) does not use up their daily answer.
+  const giveBack = async () => {
+    if (quota.reservationId) await chartQuotaService.release(quota.reservationId).catch(() => undefined);
+  };
+
   const prompt = [
     question
       ? "You are PRAGYA, the market assistant of AT24. Answer the trader's question in 3 to 5 short plain sentences (no lists, no markdown, no headings)."
@@ -47,12 +52,13 @@ export const POST = withContext(async (req, ctx) => {
   try {
     const res = await new GeminiProvider().complete({ messages: [{ role: "user", content: prompt }], temperature: 0.3, maxTokens: 400 });
     const text = cleanProse(res.content ?? "");
-    if (text.length < 40) return ApiResponse.error({ code: "UNUSABLE", message: "No usable analysis." }, ctx.requestId, 422, ctx.startedAt);
-    if (containsForbiddenClaim(text)) return ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected by the platform's claim rules." }, ctx.requestId, 422, ctx.startedAt);
+    if (text.length < 40) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "No usable analysis." }, ctx.requestId, 422, ctx.startedAt);
+    if (containsForbiddenClaim(text)) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected by the platform's claim rules." }, ctx.requestId, 422, ctx.startedAt);
     const check = numbersAreSupported(text, `${facts} ${question}`);
-    if (!check.ok) return ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected: it contained numbers that are not in the measured facts." }, ctx.requestId, 422, ctx.startedAt);
+    if (!check.ok) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected: it contained numbers that are not in the measured facts." }, ctx.requestId, 422, ctx.startedAt);
     return ApiResponse.success({ text, model: res.model }, ctx.requestId, 200, ctx.startedAt);
   } catch {
+    await giveBack();
     return ApiResponse.error({ code: "UNAVAILABLE", message: "PRAGYA is not available right now." }, ctx.requestId, 503, ctx.startedAt);
   }
 });

@@ -61,10 +61,10 @@ export const POST = withContext(async (req, ctx) => {
     initialBalance: typeof initialBalance === "number" ? initialBalance : DEFAULT_INITIAL_BALANCE,
   };
 
-  // One free backtest, then a paid plan (lib/access/chart-quota.ts). Checked before the run; counted only when the run completes, so a rejected or failed
-  // request does not use up the free test.
-  const quota = await backtestQuotaService.status(sessionUser.profile.id, sessionUser.profile.role);
-  if (!quota.allowed) {
+  // One free backtest, then a paid plan (lib/access/chart-quota.ts). The place is reserved before the run (so parallel requests
+  // cannot all get the free test) and given back if the run is rejected or fails, so a failed request does not use it up.
+  const quota = await backtestQuotaService.reserve(sessionUser.profile.id, sessionUser.profile.role);
+  if (!quota.allowed || !quota.reservationId) {
     return ApiResponse.error(
       quota.reason === "free_limit_reached"
         ? { code: "PRO_REQUIRED", message: "Your free backtest has been used. More backtests are part of the Pro plan." }
@@ -72,15 +72,24 @@ export const POST = withContext(async (req, ctx) => {
       ctx.requestId, quota.reason === "free_limit_reached" ? 403 : 429, ctx.startedAt,
     );
   }
+  const reservationId = quota.reservationId;
   if (quota.maxRangeDays !== null) {
     const days = (Date.parse(endTime) - Date.parse(startTime)) / 86_400_000;
     if (Number.isFinite(days) && days > quota.maxRangeDays) {
+      await backtestQuotaService.release(reservationId);
       return ApiResponse.error({ code: "RANGE_TOO_LARGE", message: `The free backtest covers up to ${quota.maxRangeDays} days. Longer windows are part of the Pro plan.` }, ctx.requestId, 400, ctx.startedAt);
     }
   }
 
-  const run = await algoTestService.runAlgoTest(sessionUser.profile.id, request);
-  if (run.testId !== "" && run.status === "completed") await backtestQuotaService.recordCompleted(sessionUser.profile.id).catch(() => undefined);
+  let run: Awaited<ReturnType<typeof algoTestService.runAlgoTest>>;
+  try {
+    run = await algoTestService.runAlgoTest(sessionUser.profile.id, request);
+  } catch (err) {
+    await backtestQuotaService.release(reservationId).catch(() => undefined);
+    throw err;
+  }
+  if (run.testId !== "" && run.status === "completed") await backtestQuotaService.complete(reservationId).catch((e) => console.error("[algo-test] could not record the completed run", e));
+  else await backtestQuotaService.release(reservationId).catch(() => undefined);
 
   // A run that was never even attempted (rejected before any AlgoTestRun
   // row was created - testId === "") is a client input error, HTTP 400.

@@ -5,6 +5,7 @@
 // rejects any payload not genuinely signed with this deployment's IPN
 // secret. order_id encodes userId/planId/cycle exactly as created in
 // crypto-invoice/route.ts - never trusted from any other source.
+import { reverseSaleByProviderRef } from "@/services/marketplace/earningsStore";
 import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
 import { nowPaymentsProvider } from "@/services/billing/providers/NowPaymentsProvider";
@@ -311,7 +312,9 @@ export const POST = withContext(async (req, ctx) => {
     }
 
     if (body.payment_status === "refunded") {
-      console.warn("[webhook:nowpayments] payment refunded (no automated handling - manual review needed):", { orderId: body.order_id, paymentId: body.payment_id });
+      // Entitlement/licence stay as they are (a manual decision), but the seller must not be paid for a refunded sale.
+      const reversal = body.payment_id === undefined ? null : await reverseSaleByProviderRef(String(body.payment_id)).catch((error) => ({ ok: false, code: error instanceof Error ? error.message : String(error) }));
+      console.warn("[webhook:nowpayments] payment refunded (licence needs manual review):", { orderId: body.order_id, paymentId: body.payment_id, earningReversal: reversal });
     }
   }
 

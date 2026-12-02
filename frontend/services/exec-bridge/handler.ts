@@ -36,18 +36,16 @@ async function readJson(request: Request): Promise<{ ok: true; value: unknown } 
   }
 }
 
+/** null = the token is not valid. A lookup that FAILS (database hiccup) throws instead: the EA treats 401 as final and stops
+ *  until someone restarts it, so a server problem must never look like a bad token. */
 async function authenticate(store: ExecStore, header: string | null, now: Date): Promise<{ deviceId: string; userId: string } | null> {
   const raw = parseExecBearer(header);
   if (!raw) return null;
-  try {
-    const rec = await store.deviceByHash(hashExecToken(raw));
-    if (!rec || rec.revokedAt || rec.userStatus !== "active") return null;
-    // an EA that polls every few seconds must not write on every poll: touch at most once every 20 s
-    if (!rec.lastSeenAt || now.getTime() - rec.lastSeenAt.getTime() >= 20_000) await store.touchDevice(rec.id, now).catch(() => undefined);
-    return { deviceId: rec.id, userId: rec.userId };
-  } catch {
-    return null;
-  }
+  const rec = await store.deviceByHash(hashExecToken(raw));
+  if (!rec || rec.revokedAt || rec.userStatus !== "active") return null;
+  // an EA that polls every few seconds must not write on every poll: touch at most once every 20 s
+  if (!rec.lastSeenAt || now.getTime() - rec.lastSeenAt.getTime() >= 20_000) await store.touchDevice(rec.id, now).catch(() => undefined);
+  return { deviceId: rec.id, userId: rec.userId };
 }
 
 export async function handleExecRequest(request: Request, route: "poll" | "report", deps: ExecHttpDeps): Promise<Response> {
@@ -58,7 +56,12 @@ export async function handleExecRequest(request: Request, route: "poll" | "repor
   if (!body.ok) return body.response;
 
   const now = deps.now?.() ?? new Date();
-  const principal = await authenticate(deps.store, request.headers.get("authorization"), now);
+  let principal: { deviceId: string; userId: string } | null;
+  try {
+    principal = await authenticate(deps.store, request.headers.get("authorization"), now);
+  } catch {
+    return error(500, "INTERNAL", "Could not process the request."); // the EA retries a 500
+  }
   if (!principal) return error(401, "UNAUTHORIZED", "Authentication required.", { "www-authenticate": 'Bearer realm="at24-exec"' });
   if (deps.burst && !deps.burst.allow(principal.deviceId)) return error(429, "RATE_LIMITED", "Too many requests.", { "retry-after": "10" });
 

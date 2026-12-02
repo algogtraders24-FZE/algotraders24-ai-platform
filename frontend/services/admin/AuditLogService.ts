@@ -42,6 +42,7 @@ export type AuditAction =
   | "seller.payout_requested"
   | "seller.payout_paid"
   | "seller.payout_rejected"
+  | "seller.sale_reversed"
   | "marketplace.published"
   | "contest.finalized"
   | "marketplace.unpublished"

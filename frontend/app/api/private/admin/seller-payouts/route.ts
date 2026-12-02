@@ -8,7 +8,7 @@ import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
 import { requireAdmin } from "@/lib/auth/adminRoute";
 import { auditLogService } from "@/services/admin/AuditLogService";
-import { adminListPayouts, markPayoutPaid, rejectPayout } from "@/services/marketplace/earningsStore";
+import { adminListPayouts, markPayoutPaid, rejectPayout, reverseSaleByProviderRef } from "@/services/marketplace/earningsStore";
 
 export const GET = withContext(async (req, ctx) => {
   const gate = await requireAdmin(ctx.requestId, ctx.startedAt);
@@ -37,5 +37,12 @@ export const PATCH = withContext(async (req, ctx) => {
     await auditLogService.record({ actorUserId: gate.user.profile.id, action: "seller.payout_rejected", targetType: "SellerPayout", targetId: id, metadata: {} });
     return ApiResponse.success({ id, status: "REJECTED" }, ctx.requestId, 200, ctx.startedAt);
   }
-  return ApiResponse.error({ code: "VALIDATION", message: 'action must be "paid" or "reject"' }, ctx.requestId, 400, ctx.startedAt);
+  if (body?.action === "reverse-sale") {
+    // A refund made outside the webhooks (e.g. USDT sent back by hand): `id` is the payment reference of the sale.
+    const r = await reverseSaleByProviderRef(id);
+    if (!r.ok) return ApiResponse.error({ code: r.code ?? "FAILED", message: r.code === "ALREADY_PAID" ? "This sale was already paid to the seller; settle it with the seller by hand." : "No sale was found for this payment reference." }, ctx.requestId, 422, ctx.startedAt);
+    await auditLogService.record({ actorUserId: gate.user.profile.id, action: "seller.sale_reversed", targetType: "Purchase", targetId: r.purchaseId ?? id, metadata: { providerRef: id, code: r.code ?? "REVERSED" } });
+    return ApiResponse.success({ id, status: r.code ?? "REVERSED" }, ctx.requestId, 200, ctx.startedAt);
+  }
+  return ApiResponse.error({ code: "VALIDATION", message: 'action must be "paid", "reject" or "reverse-sale"' }, ctx.requestId, 400, ctx.startedAt);
 });

@@ -30,6 +30,12 @@ export class StripeProvider {
     return loadStripeEnv() !== null;
   }
 
+  /** The Checkout Session that produced a PaymentIntent (our Purchase.providerRef for card sales), or null. */
+  async findCheckoutSessionId(paymentIntentId: string): Promise<string | null> {
+    const sessions = await getClient().checkout.sessions.list({ payment_intent: paymentIntentId, limit: 1 });
+    return sessions.data[0]?.id ?? null;
+  }
+
   // Real Stripe Customer, reused across checkouts - created once per user
   // and persisted to User.stripeCustomerId, never re-created.
   //

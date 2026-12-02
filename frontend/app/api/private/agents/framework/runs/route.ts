@@ -16,6 +16,7 @@ import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
 import { getUserOrNull } from "@/lib/auth/protectedRoute";
 import { Errors } from "@/services/backend/ErrorHandler";
+import { checkAndRecordAiRateLimit, AI_RATE_LIMIT_MESSAGE } from "@/lib/security/aiRateLimit";
 import {
   startAgentRun,
   listAgentRuns,
@@ -59,6 +60,11 @@ export const POST = withContext(async (req, ctx) => {
   // logic in the route).
   if (conversationId !== undefined && typeof conversationId !== "string") {
     throw Errors.validation("conversationId must be a string when provided");
+  }
+
+  if (agentType === "SUPPORT") {
+    const limit = await checkAndRecordAiRateLimit(sessionUser.profile.id, "support_ask");
+    if (!limit.allowed) return ApiResponse.error({ code: "RATE_LIMITED", message: AI_RATE_LIMIT_MESSAGE }, ctx.requestId, 429, ctx.startedAt);
   }
 
   try {

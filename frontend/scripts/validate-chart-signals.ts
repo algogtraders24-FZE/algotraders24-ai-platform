@@ -1,8 +1,9 @@
 // scripts/validate-chart-signals.ts - unit checks for the Pro Chart signal record: outcome rules, summary and the untrusted-body validation (no DB).
 // Run: npx tsx scripts/validate-chart-signals.ts
+import { readFileSync } from "node:fs";
 import { resolveOutcome, type CandleLite, type SignalForOutcome } from "../lib/chart-engine/signals/outcome";
 import { summarize } from "../lib/chart-engine/signals/stats";
-import { dedupeKeyOf, parseRecordInput } from "../lib/chart-engine/signals/record-input";
+import { dedupeKeyOf, parseRecordInput, judgedFrom, marketEntryIsCurrent } from "../lib/chart-engine/signals/record-input";
 import { LIVE_RECORD_MIN, liveRecordFor, score100 } from "../lib/chart-engine/signals/live-record";
 import { PLAN_FILL_WINDOW, PLAN_MAX_HOLD } from "../lib/chart-engine/annotations/plan";
 
@@ -61,6 +62,15 @@ check("an unknown timeframe, a bad direction or a bad symbol is refused", throws
 check("numbers in the wrong order for the direction are refused", throws({ ...good, stop: 61000 }) && throws({ ...good, dir: "short" }));
 check("NaN, negative and string numbers are refused", throws({ ...good, entry: Number.NaN }) && throws({ ...good, target: -1 }) && throws({ ...good, stop: "58943" }));
 check("a signalTime in the future or in the 1970s is refused", throws({ ...good, signalTime: Date.now() + 86_400_000 }) && throws({ ...good, signalTime: 5 }));
+check("rr comes from the levels, not from the client: a claimed rr 8 on a 2:1 plan is stored as 2", parseRecordInput({ ...good, rr: 8 }).rr === 2 && parseRecordInput({ ...good, rr: undefined }).rr === 2);
+check("a target far too close or far too wide for the stop is refused whatever rr is claimed", throws({ ...good, target: 59600, rr: 2 }) && throws({ ...good, target: 70000, rr: 2 }));
+check("hindsight closed: candles that opened before the plan was recorded never judge it", (() => {
+  const signalTime = new Date(Date.now() - 5 * 86_400_000), createdAt = new Date();
+  const from = judgedFrom(signalTime, createdAt);
+  const past = [{ time: createdAt.getTime() - 86_400_000, high: 1000, low: 1, close: 100 }];
+  return from === createdAt.getTime() && resolveOutcome({ ...longLimit, signalTime: from }, past).status === "open";
+})());
+check("a market entry must be near the latest close (within half the risk); no candles = refused", marketEntryIsCurrent({ entry: 100, stop: 95 }, [{ time: 1, close: 80 }, { time: 2, close: 101 }]) && !marketEntryIsCurrent({ entry: 100, stop: 95 }, [{ time: 2, close: 110 }]) && !marketEntryIsCurrent({ entry: 100, stop: 95 }, []));
 check("confluences are capped and cleaned", (() => { const p = parseRecordInput({ ...good, confluences: ["x".repeat(500), 5, ...Array(20).fill("a")] }); return p.confluences.length === 8 && p.confluences[0].length === 80; })());
 
 
@@ -71,6 +81,9 @@ const lr = liveRecordFor([...mk(4, "target", 20), ...mk(4, "stop", 20), ...mk(3,
 check("live record counts only resolved signals (target or stop) at THIS score", lr.n === 40 && lr.wins === 20 && lr.enough && lr.winRate === 0.5);
 check("fewer than the minimum resolved signals: no percentage, 'collecting' state", liveRecordFor(mk(4, "target", LIVE_RECORD_MIN - 1), 67).winRate === null && !liveRecordFor(mk(4, "target", LIVE_RECORD_MIN - 1), 67).enough);
 check("another score's signals never count", liveRecordFor(mk(5, "target", 100), 67).n === 0);
+
+// --- candle times must be comparable with the clock: the backup provider has to be asked for UTC
+check("backup provider candles are requested in UTC (like the MT5 bridge)", readFileSync("lib/market-data/providers/twelve-data.provider.ts", "utf8").includes("&timezone=UTC&apikey="));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);
