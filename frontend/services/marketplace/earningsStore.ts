@@ -143,10 +143,13 @@ export async function reverseEarningForPurchase(purchaseId: string): Promise<{ o
   });
 }
 
-/** Refund entry point for payment webhooks and the admin: find the sale by the payment provider's reference. */
+/** Refund entry point for payment webhooks and the admin: find the sale by the payment provider's reference. The purchase is
+ *  marked REFUNDED, which is what cancels its referral commission and contract rebates (lib/rewards/lifecycle.ts purchaseVoided),
+ *  then the seller earning is reversed. The buyer's licence is not touched here. */
 export async function reverseSaleByProviderRef(providerRef: string): Promise<{ ok: boolean; code?: string; purchaseId?: string }> {
   const purchase = await prisma.purchase.findUnique({ where: { providerRef }, select: { id: true } });
   if (!purchase) return { ok: false, code: "PURCHASE_NOT_FOUND" };
+  await prisma.purchase.updateMany({ where: { id: purchase.id, status: "COMPLETED" }, data: { status: "REFUNDED" } });
   const r = await reverseEarningForPurchase(purchase.id);
   return { ...r, purchaseId: purchase.id };
 }

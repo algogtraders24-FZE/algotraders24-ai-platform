@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { reverseEarningForPurchase } from "../services/marketplace/earningsStore";
+import { reverseEarningForPurchase, reverseSaleByProviderRef } from "../services/marketplace/earningsStore";
 import { prisma } from "../lib/prisma";
 
 const ROOT = join(__dirname, "..");
@@ -39,6 +39,7 @@ const fresh = (id: string) => prisma.sellerEarning.findUniqueOrThrow({ where: { 
 async function cleanup(): Promise<void> {
   await prisma.sellerEarning.deleteMany({ where: { sellerId: SELLER } });
   await prisma.sellerPayout.deleteMany({ where: { sellerId: SELLER } });
+  await prisma.purchase.deleteMany({ where: { providerRef: { startsWith: SELLER } } });
 }
 
 async function main(): Promise<void> {
@@ -87,6 +88,16 @@ async function main(): Promise<void> {
 
     await test("a purchase without an earning (platform's own product) is fine", async () => {
       assert.equal((await reverseEarningForPurchase(`${SELLER}-none`)).code, "NO_EARNING");
+    });
+
+    await test("a refund by payment reference marks the purchase REFUNDED (cancels referral and rebates) and reverses the earning", async () => {
+      const ref = `${SELLER}-ref`;
+      const sale = await prisma.purchase.create({ data: { buyerId: `${SELLER}-b`, marketplaceListingId: `${SELLER}-l`, tradingSystemId: `${SELLER}-t`, amount: 0, providerRef: ref, status: "COMPLETED" } });
+      const e = await prisma.sellerEarning.create({ data: { sellerId: SELLER, purchaseId: sale.id, listingId: `${SELLER}-l`, grossAmount: 5, commissionRate: 0.1, commissionAmount: 0, gatewayFee: 0, netAmount: 5, availableAt: new Date(), status: "PENDING" } });
+      assert.equal((await reverseSaleByProviderRef(ref)).ok, true);
+      assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: sale.id } })).status, "REFUNDED");
+      assert.equal((await fresh(e.id)).status, "REVERSED");
+      assert.equal((await reverseSaleByProviderRef(`${SELLER}-unknown`)).code, "PURCHASE_NOT_FOUND");
     });
 
     await test("wiring: both payment webhooks and the admin route call the reversal", () => {
