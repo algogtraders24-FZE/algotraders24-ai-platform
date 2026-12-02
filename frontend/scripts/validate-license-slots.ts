@@ -59,10 +59,10 @@ async function main(): Promise<void> {
       withLicenseLock(id, async () => {
         inside += 1;
         if (inside > 1) overlap = true;
-        await new Promise((r) => setTimeout(r, 600));
+        await new Promise((r) => setTimeout(r, 150));
         inside -= 1;
       });
-    await Promise.all([job(), job(), job()]);
+    await Promise.all(Array.from({ length: 12 }, job));
     assert.equal(overlap, false);
   });
 

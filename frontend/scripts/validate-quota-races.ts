@@ -28,10 +28,10 @@ const parallel = <T>(n: number, f: () => Promise<T>) => Promise.all(Array.from({
 async function main(): Promise<void> {
   console.log("\nQuota races - validation\n");
   try {
-    await test("PRAGYA: with one answer left today, 8 parallel requests use exactly one", async () => {
+    await test("PRAGYA: with one answer left today, 25 parallel requests use exactly one (and do not exhaust the pool)", async () => {
       const u = `${USER}-p`;
       await prisma.requestLog.createMany({ data: Array.from({ length: CHART_QUOTA.freePragyaDaily - 1 }, () => ({ userId: u, type: "pragya_answer" })) });
-      const results = await parallel(8, () => chartQuotaService.consume(u, "user", "pragya_answer"));
+      const results = await parallel(25, () => chartQuotaService.consume(u, "user", "pragya_answer"));
       assert.equal(results.filter((r) => r.allowed).length, 1);
       assert.equal(await prisma.requestLog.count({ where: { userId: u, type: "pragya_answer" } }), CHART_QUOTA.freePragyaDaily);
     });
