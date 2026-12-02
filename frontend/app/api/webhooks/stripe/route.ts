@@ -24,6 +24,7 @@ import { notifySubscriptionActive } from "@/services/billing/subscriptionNotific
 import { prisma } from "@/lib/prisma";
 import type { PlatformName } from "@/types/marketplace-factory";
 import type Stripe from "stripe";
+import { reverseSaleByProviderRef } from "@/services/marketplace/earningsStore";
 
 function addMonths(date: Date, months: number): Date {
   const next = new Date(date);
@@ -360,7 +361,18 @@ export const POST = withContext(async (req, ctx) => {
       // around them" spirit as the two cases above.
       case "charge.refunded": {
         const charge = event.data.object as Stripe.Charge;
-        console.warn("[webhook:stripe] charge refunded (no automated handling - manual review needed):", { chargeId: charge.id, amountRefunded: (charge.amount_refunded ?? 0) / 100 });
+        // A FULL refund also stops the seller being paid for that sale; a partial refund stays a manual decision.
+        let reversal: { ok: boolean; code?: string } | null = null;
+        const intent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+        if (charge.refunded && intent) {
+          try {
+            const sessionId = await stripeProvider.findCheckoutSessionId(intent);
+            reversal = sessionId ? await reverseSaleByProviderRef(sessionId) : { ok: false, code: "SESSION_NOT_FOUND" };
+          } catch (error) {
+            reversal = { ok: false, code: error instanceof Error ? error.message : String(error) };
+          }
+        }
+        console.warn("[webhook:stripe] charge refunded (licence needs manual review):", { chargeId: charge.id, amountRefunded: (charge.amount_refunded ?? 0) / 100, fullyRefunded: charge.refunded, earningReversal: reversal });
         break;
       }
       case "charge.dispute.created": {

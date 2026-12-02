@@ -4,7 +4,8 @@
 //   getSellerEarnings   - the seller's own dashboard numbers
 //   requestPayout       - reserves every available earning for one USDT payout request (all-or-nothing, no partial splits)
 //   adminListPayouts / markPayoutPaid / rejectPayout - the only admin work: confirm a transfer was sent
-//   reverseEarningForPurchase - a refunded sale stops being owed (refuses once the money was paid out)
+//   reverseEarningForPurchase / reverseSaleByProviderRef - a refunded sale stops being owed (also taken out of an open
+//   payout request); refused once the money was paid out (needs a manual decision)
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isPlatformOwner } from "@/lib/marketplace/selfServe";
@@ -116,12 +117,36 @@ export async function rejectPayout(payoutId: string, note: string): Promise<{ ok
   });
 }
 
-/** A refunded sale stops being owed. Refused (needs a manual decision) once the money has been paid out. */
+/** A refunded sale stops being owed. A sale waiting inside an open payout request is taken out of it (the request amount goes
+ *  down; an emptied request is rejected). Refused (needs a manual decision) once the money has been paid out. Every write is
+ *  conditional, so it cannot race the payout request or the "mark paid" action. */
 export async function reverseEarningForPurchase(purchaseId: string): Promise<{ ok: boolean; code?: string }> {
-  const e = await prisma.sellerEarning.findUnique({ where: { purchaseId } });
-  if (!e) return { ok: true, code: "NO_EARNING" };
-  if (e.status === "PAID") return { ok: false, code: "ALREADY_PAID" };
-  if (e.payoutId) return { ok: false, code: "IN_OPEN_PAYOUT" };
-  await prisma.sellerEarning.update({ where: { id: e.id }, data: { status: "REVERSED" } });
-  return { ok: true };
+  return prisma.$transaction(async (tx) => {
+    const e = await tx.sellerEarning.findUnique({ where: { purchaseId } });
+    if (!e) return { ok: true, code: "NO_EARNING" };
+    if (e.status === "REVERSED") return { ok: true, code: "ALREADY_REVERSED" };
+    if (e.status === "PAID") return { ok: false, code: "ALREADY_PAID" };
+
+    const claimed = await tx.sellerEarning.updateMany({ where: { id: e.id, status: "PENDING", payoutId: e.payoutId }, data: { status: "REVERSED", payoutId: null } });
+    if (claimed.count !== 1) throw new Error("The sale changed while it was being reversed - please try again.");
+    if (!e.payoutId) return { ok: true };
+
+    const payout = await tx.sellerPayout.findUnique({ where: { id: e.payoutId } });
+    if (!payout || payout.status !== "REQUESTED") throw new Error("The payout request changed while the sale was being reversed - please try again.");
+    const amount = cents(Math.max(0, payout.amount - e.netAmount));
+    const updated = await tx.sellerPayout.updateMany({
+      where: { id: payout.id, status: "REQUESTED" },
+      data: amount > 0 ? { amount, note: "Adjusted: a refunded sale was removed from this request." } : { amount: 0, status: "REJECTED", note: "All sales in this request were refunded.", decidedAt: new Date() },
+    });
+    if (updated.count !== 1) throw new Error("The payout request changed while the sale was being reversed - please try again.");
+    return { ok: true, code: "REMOVED_FROM_PAYOUT" };
+  });
+}
+
+/** Refund entry point for payment webhooks and the admin: find the sale by the payment provider's reference. */
+export async function reverseSaleByProviderRef(providerRef: string): Promise<{ ok: boolean; code?: string; purchaseId?: string }> {
+  const purchase = await prisma.purchase.findUnique({ where: { providerRef }, select: { id: true } });
+  if (!purchase) return { ok: false, code: "PURCHASE_NOT_FOUND" };
+  const r = await reverseEarningForPurchase(purchase.id);
+  return { ...r, purchaseId: purchase.id };
 }
