@@ -34,7 +34,7 @@ const STEPS = [
   },
   {
     title: "5. Automated schedule",
-    body: "Reports are generated and published automatically: daily instrument reports (gold, a forex pair, a crypto pair), fundamental analysis twice a week, an economic calendar preview on Mondays and a weekly review on Sundays. Weekend reports cover crypto only because gold and forex markets are closed.",
+    body: "Reports are generated and published automatically: daily instrument reports (gold and a forex pair on weekdays, Bitcoin on Tuesday, Thursday and Saturday), fundamental analysis twice a week, an economic calendar preview on Mondays and a weekly review on Sundays. At weekends there is no daily gold or forex report because those markets are closed.",
   },
 ] as const;
 

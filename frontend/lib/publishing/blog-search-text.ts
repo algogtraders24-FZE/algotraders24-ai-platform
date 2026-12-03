@@ -61,7 +61,8 @@ export function readPostNumbers(sections: SearchTextSection[]): PostNumbers {
   const lines = sections.flatMap((s) => (s.bullets?.length ? s.bullets : (s.body ?? "").split("\n"))).map((l) => l.replace(/^-\s*/, ""));
   // Only the "Nearest levels:" line: "Yesterday's check" also mentions support and resistance, but those are yesterday's.
   const levels = lines.find((l) => l.startsWith("Nearest levels:")) ?? "";
-  const prev = lines.find((l) => l.startsWith("Yesterday's range:")) ?? "";
+  // "Yesterday's range:" or, after a weekend or holiday, "Friday's range:" and the like.
+  const prev = lines.find((l) => /^(Yesterday|(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)'s range:/.test(l)) ?? "";
   const chips = sections.find((s) => s.kind === "chips")?.chips ?? [];
   const pick = (text: string, re: string) => new RegExp(re).exec(text)?.[1] ?? null;
   const isPrice = (v: string | undefined) => (v && new RegExp(`^${NUM}$`).test(v) ? v : null);
@@ -102,7 +103,7 @@ function levelDescription(name: string, date: string, n: PostNumbers): string | 
     n.price && `price ${n.price}`,
     n.support && `support ${n.support}`,
     n.resistance && `resistance ${n.resistance}`,
-    n.prevLow && n.prevHigh && `previous day ${n.prevLow} to ${n.prevHigh}`,
+    n.prevLow && n.prevHigh && `prior range ${n.prevLow} to ${n.prevHigh}`,
     n.usualMove && `usual 1-hour move ${n.usualMove}`,
   ].filter(Boolean) as string[];
   const tail = " Education, not advice.";

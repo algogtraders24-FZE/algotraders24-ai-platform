@@ -66,6 +66,8 @@ export interface BriefFacts {
   support: { price: number; touches: number; distanceAtr: number } | null;
   prevDayHigh: number | null;
   prevDayLow: number | null;
+  /** How the text names that day: "Yesterday", or the weekday when the last full session was earlier (Monday looks at Friday). */
+  prevDayName: string | null;
   zoneAbove: BriefZone | null;
   zoneBelow: BriefZone | null;
   plan: TradePlan;
@@ -101,12 +103,28 @@ export function resampleH4(c: ChartCandle[]): ChartCandle[] {
   return out;
 }
 
-function previousDayRange(c: ChartCandle[]): { high: number; low: number } | null {
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/**
+ * The last full session before today, up to 4 days back. Days with fewer than 12 hourly candles (holidays) are skipped, and for
+ * everything except crypto Saturday and Sunday are skipped outright: the backup feed sends a full day of weekend quotes.
+ */
+export function previousSessionRange(c: ChartCandle[], category: BriefInput["category"]): { high: number; low: number; name: string } | null {
   const DAY = 86_400_000;
   const todayStart = Math.floor(c[c.length - 1].time / DAY) * DAY;
-  const prev = c.filter((k) => k.time >= todayStart - DAY && k.time < todayStart);
-  if (prev.length < 12) return null;
-  return { high: Math.max(...prev.map((k) => k.high)), low: Math.min(...prev.map((k) => k.low)) };
+  for (let back = 1; back <= 4; back += 1) {
+    const from = todayStart - back * DAY;
+    const weekday = new Date(from).getUTCDay();
+    if (category !== "crypto" && (weekday === 0 || weekday === 6)) continue;
+    const bars = c.filter((k) => k.time >= from && k.time < from + DAY);
+    if (bars.length < 12) continue;
+    return {
+      high: Math.max(...bars.map((k) => k.high)),
+      low: Math.min(...bars.map((k) => k.low)),
+      name: back === 1 ? "Yesterday" : WEEKDAYS[new Date(from).getUTCDay()],
+    };
+  }
+  return null;
 }
 
 function nearestZone(annotations: ChartAnnotation[], price: number, side: "above" | "below"): BriefZone | null {
@@ -149,7 +167,7 @@ export function buildBriefFacts(input: BriefInput, analysisIn?: AnnotationResult
   const levels = analysis.annotations.flatMap((a) => (a.type === "level" ? [a] : []));
   const up = levels.filter((l) => l.price > price).sort((x, y) => x.price - y.price)[0];
   const dn = levels.filter((l) => l.price < price).sort((x, y) => y.price - x.price)[0];
-  const pd = previousDayRange(c);
+  const pd = previousSessionRange(c, input.category);
 
   const idx24 = c.length - 25;
   const change24hPct = idx24 >= 0 ? ((price - c[idx24].close) / c[idx24].close) * 100 : null;
@@ -180,6 +198,7 @@ export function buildBriefFacts(input: BriefInput, analysisIn?: AnnotationResult
     support,
     prevDayHigh: pd?.high ?? null,
     prevDayLow: pd?.low ?? null,
+    prevDayName: pd?.name ?? null,
     zoneAbove: nearestZone(analysis.annotations, price, "above"),
     zoneBelow: nearestZone(analysis.annotations, price, "below"),
     plan,

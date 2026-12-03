@@ -12,6 +12,7 @@ import { buildBriefFacts, type BriefEventInput, type BriefFacts, type BriefInput
 import type { WeekStats } from "./report-builders";
 import { buildBriefSections, type PreviousBrief } from "./templates";
 import { renderBriefChartPng } from "./brief-chart";
+import { BriefQualityError, briefQualityProblem } from "./quality-gate";
 import { uploadBriefChart } from "./brief-storage";
 
 export interface BriefMarket { displayName: string; pair: string; category: BriefInput["category"] }
@@ -43,7 +44,7 @@ export interface BriefAssets {
 }
 
 /** Loads candles, builds the facts, renders and uploads the chart. Null when anything needed is missing. */
-export async function loadBriefAssets(symbol: string, events: BriefEventInput[] = []): Promise<BriefAssets | null> {
+export async function loadBriefAssets(symbol: string, events: BriefEventInput[] = [], opts: { qualityGate?: boolean } = {}): Promise<BriefAssets | null> {
   const market = BRIEF_MARKETS[symbol.toUpperCase()];
   if (!market) return null;
   if (!getCanonicalInstrument(symbol)) await ensureExnessInstrumentRegistered(symbol);
@@ -51,6 +52,10 @@ export async function loadBriefAssets(symbol: string, events: BriefEventInput[] 
   const series = await marketData.getTimeSeriesWithProvenance({ symbol, interval: PROVIDER_INTERVAL["1h"], outputSize: 1000 });
   const { candles } = normalizeCandles(series.candles);
   if (candles.length < 324) return null;
+  if (opts.qualityGate) {
+    const problem = briefQualityProblem(candles, market.category, Date.now());
+    if (problem) throw new BriefQualityError(`${symbol}: ${problem}`);
+  }
 
   const input: Omit<BriefInput, "candles"> = { symbol, displayName: market.displayName, pair: market.pair, category: market.category, timeframeLabel: "H1" };
   const facts = buildBriefFacts({ ...input, candles, events });
@@ -75,7 +80,8 @@ export async function loadBriefAssets(symbol: string, events: BriefEventInput[] 
 }
 
 export async function buildDailyBrief(symbol: string, events: BriefEventInput[] = []): Promise<{ title: string; summary: string; sections: ArticleSection[] } | null> {
-  const a = await loadBriefAssets(symbol, events);
+  // the daily post only: the Sunday review reads closed markets on purpose
+  const a = await loadBriefAssets(symbol, events, { qualityGate: true });
   if (!a) return null;
   const built = buildBriefSections(a.facts, { chartUrl: a.chartUrl, previous: a.previous });
   return { title: built.title, summary: built.summary, sections: built.sections };

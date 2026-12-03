@@ -145,7 +145,7 @@ export function buildWeeklyBrief(date: Date, parts: WeeklyPart[]): BuiltReport |
     if (hero) sections.push({ ...hero, heading: `${p.label} chart` });
     const bullets = [
       `The week: ${p.label} moved ${signed(p.week.changePct)}, between a low of ${priceText(p.facts, p.week.low)} and a high of ${priceText(p.facts, p.week.high)}.`,
-      ...(tech?.bullets ?? []).filter((b) => !/^Yesterday's range/.test(b)).slice(0, 4),
+      ...(tech?.bullets ?? []).filter((b) => !/^(Yesterday|\w+day)'s range/.test(b)).slice(0, 4),
     ];
     sections.push({ heading: `${p.label}: the week and the picture`, kind: "bullets", bullets, body: bullets.map((b) => `- ${b}`).join("\n") });
   }

@@ -231,7 +231,7 @@ test("pages use the helpers (no hand-written long titles creep back)", () => {
   assert.ok(/pageTitle\(listing\.title\)/.test(read("app/marketplace/[slug]/page.tsx")), "listing pages use pageTitle");
   assert.ok(!/\| AT24 Marketplace`/.test(read("app/marketplace/[slug]/page.tsx")), "the long listing title suffix is gone");
   assert.ok(/withPlatform\(/.test(read("app/marketplace/[slug]/page.tsx")), "listing descriptions lead with the platform");
-  assert.ok(/marketTitle\(def\.name\)/.test(read("app/markets/[slug]/page.tsx")), "market hubs use marketTitle");
+  assert.ok(/hubTitle\(def, now\)/.test(read("app/markets/[slug]/page.tsx")), "market hubs use hubTitle");
   assert.ok(/pageTitle\(s\.title\)/.test(read("app/blog/[slug]/page.tsx")), "blog posts use pageTitle (the daily analysis titles were 66-68 characters with the suffix)");
 });
 

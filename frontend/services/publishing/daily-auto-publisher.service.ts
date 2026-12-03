@@ -13,6 +13,7 @@ import type { Article, ArticleSection } from "@/types/article";
 import type { ContentCategory } from "@/types/content-category";
 import type { MarketAnalysisOutcome } from "@/types/market-analysis-orchestration";
 import type { EconomicEvent } from "@/types/economic-calendar";
+import { BriefQualityError } from "@/lib/publishing/brief/quality-gate";
 import { buildSeo } from "@/services/ai/publishing/seo.service";
 import { escapeHtml } from "@/services/telegram/client";
 
@@ -43,12 +44,14 @@ const GOLD: DailyReportSpec = {
   keywords: ["gold", "xauusd", "gold analysis"],
 };
 
-const CRYPTO_ROTATION: DailyReportSpec[] = [
-  { category: "crypto-analysis", symbol: "BTCUSD", label: "Bitcoin (BTC/USD)", keywords: ["bitcoin", "btcusd", "crypto analysis"] },
-  { category: "crypto-analysis", symbol: "ETHUSD", label: "Ethereum (ETH/USD)", keywords: ["ethereum", "ethusd", "crypto analysis"] },
-  { category: "crypto-analysis", symbol: "SOLUSD", label: "Solana (SOL/USD)", keywords: ["solana", "solusd", "crypto analysis"] },
-  { category: "crypto-analysis", symbol: "XRPUSD", label: "XRP (XRP/USD)", keywords: ["xrp", "xrpusd", "crypto analysis"] },
-];
+const BITCOIN: DailyReportSpec = {
+  category: "crypto-analysis",
+  symbol: "BTCUSD",
+  label: "Bitcoin (BTC/USD)",
+  keywords: ["bitcoin", "btcusd", "crypto analysis"],
+};
+/** UTC weekdays with a crypto report (owner decision 2026-12-04: Bitcoin only, three a week - search demand was Bitcoin's). */
+const CRYPTO_DAYS = new Set([2, 4, 6]); // Tuesday, Thursday, Saturday
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -94,19 +97,19 @@ const WEEKLY_ASSETS: { symbol: string; label: string }[] = [
 
 /**
  * Which reports to write on a given UTC date (at most 4):
- *  - Mon-Fri: gold + that day's forex pair + a rotating crypto pair
+ *  - Mon-Fri: gold + that day's forex pair
+ *  - Tue/Thu/Sat: + Bitcoin
  *  - Mon: + Economic Calendar Preview (deterministic, no AI)
  *  - Tue/Thu: + a Fundamental Analysis report (gold / EUR/USD)
- *  - Sat: crypto only (gold/forex closed - a "daily" report would restate Friday's close)
- *  - Sun: crypto + the Weekly Market Review
+ *  - Sat: Bitcoin only (gold/forex closed - a "daily" report would restate Friday's close)
+ *  - Sun: the Weekly Market Review only
  */
 export function planDailyReports(date: Date): DailyReportSpec[] {
   const weekday = date.getUTCDay(); // 0 = Sunday
-  const dayNumber = Math.floor(date.getTime() / 86_400_000);
-  const crypto = CRYPTO_ROTATION[dayNumber % CRYPTO_ROTATION.length];
-  if (weekday === 6) return [crypto];
-  if (weekday === 0) return [crypto, WEEKLY_REVIEW];
-  const plan = [GOLD, FOREX_BY_WEEKDAY[weekday], crypto];
+  const crypto = CRYPTO_DAYS.has(weekday) ? [BITCOIN] : [];
+  if (weekday === 6) return crypto;
+  if (weekday === 0) return [WEEKLY_REVIEW];
+  const plan = [GOLD, FOREX_BY_WEEKDAY[weekday], ...crypto];
   if (weekday === 1) plan.push(CALENDAR_PREVIEW);
   if (weekday === 2) plan.push(FUNDAMENTAL_GOLD);
   if (weekday === 4) plan.push(FUNDAMENTAL_EUR);
@@ -374,8 +377,10 @@ export class DailyAutoPublisherService {
         const brief = await this.deps.buildBrief(spec.symbol);
         // the title stays the dated report title: unique per day (the slug is the idempotency key) and the Telegram link matches it
         if (brief) return { content: { ...brief, title: reportTitle(spec, date) } };
-      } catch {
-        /* fall through to the normal report */
+      } catch (err) {
+        // Bad data must not be published in any format: this run reports "failed" with the reason to the admin.
+        if (err instanceof BriefQualityError) throw err;
+        /* anything else: fall through to the normal report */
       }
     }
 
