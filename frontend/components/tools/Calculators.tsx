@@ -91,7 +91,7 @@ export function PositionSizeCalculator() {
 }
 
 export function PipValueCalculator() {
-  const [id, setId] = useState("EURUSD");
+  const [id, setId] = useState("XAUUSD");
   const [lots, setLots] = useState("1");
   const [price, setPrice] = useState("150");
   const inst = getInstrument(id)!;

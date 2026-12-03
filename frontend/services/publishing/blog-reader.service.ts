@@ -22,6 +22,7 @@ import { serializeArticleBody } from "./article-serializer";
 import { computeContentHash } from "./content-hash";
 import { toSafeInline, toSafePlainText } from "@/lib/publishing/sanitize-text";
 import { toSafeSection } from "@/lib/publishing/brief/safe-section";
+import { buildSearchText, type SearchText } from "@/lib/publishing/blog-search-text";
 import type {
   BlogPost,
   BlogPostSeo,
@@ -85,12 +86,22 @@ function contentStillMatches(r: PublishedInternalBlogRecord): boolean {
   return computeContentHash(recordToPublishableContent(r)) === r.contentHash;
 }
 
+/** Title and description built from this post's own numbers (see lib/publishing/blog-search-text.ts). Stored data is unchanged. */
+function searchText(r: PublishedInternalBlogRecord): SearchText {
+  return buildSearchText({
+    title: r.title,
+    summary: r.summary,
+    storedDescription: str(r.seo.metaDescription),
+    sections: r.sections,
+  });
+}
+
 function toSummary(r: PublishedInternalBlogRecord): BlogPostSummary {
   const slug = str(r.seo.slug) || r.slug;
   return {
     slug,
     title: toSafeInline(r.title),
-    excerpt: toSafeInline(firstNonEmpty(str(r.seo.metaDescription), r.summary)),
+    excerpt: toSafeInline(firstNonEmpty(searchText(r).description ?? "", str(r.seo.metaDescription), r.summary)),
     category: r.category,
     publishedAt: r.publishedAt,
     canonicalUrl: expectedCanonicalUrl(slug),
@@ -100,8 +111,10 @@ function toSummary(r: PublishedInternalBlogRecord): BlogPostSummary {
 function buildSeo(r: PublishedInternalBlogRecord): BlogPostSeo {
   const seo = r.seo;
   const slug = str(seo.slug) || r.slug;
-  const title = firstNonEmpty(toSafeInline(str(seo.title)), toSafeInline(r.title));
+  const better = searchText(r);
+  const title = firstNonEmpty(toSafeInline(better.title ?? ""), toSafeInline(str(seo.title)), toSafeInline(r.title));
   const description = firstNonEmpty(
+    toSafeInline(better.description ?? ""),
     toSafeInline(str(seo.metaDescription)),
     toSafeInline(truncate(r.summary, 155)),
   );
@@ -114,10 +127,11 @@ function buildSeo(r: PublishedInternalBlogRecord): BlogPostSeo {
     description,
     keywords: strArray(seo.keywords),
     canonicalUrl,
-    ogTitle: firstNonEmpty(toSafeInline(nested(seo, "openGraph", "title")), title),
-    ogDescription: firstNonEmpty(toSafeInline(nested(seo, "openGraph", "description")), description),
-    twitterTitle: firstNonEmpty(toSafeInline(nested(seo, "twitter", "title")), title),
-    twitterDescription: firstNonEmpty(toSafeInline(nested(seo, "twitter", "description")), description),
+    // A rebuilt title or description also replaces the stored social copy of the old one.
+    ogTitle: firstNonEmpty(better.title ? title : "", toSafeInline(nested(seo, "openGraph", "title")), title),
+    ogDescription: firstNonEmpty(better.description ? description : "", toSafeInline(nested(seo, "openGraph", "description")), description),
+    twitterTitle: firstNonEmpty(better.title ? title : "", toSafeInline(nested(seo, "twitter", "title")), title),
+    twitterDescription: firstNonEmpty(better.description ? description : "", toSafeInline(nested(seo, "twitter", "description")), description),
   };
 }
 
