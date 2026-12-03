@@ -42,6 +42,10 @@ export const PAGE_TEXT = {
     title: "Live markets: expected range and key levels",
     description: "Gold, silver, EUR/USD, GBP/USD, USD/JPY, Bitcoin and Ethereum: expected 12h and 24h range (self-checked), key levels and macro drivers. No buy/sell calls.",
   },
+  learnIndex: {
+    title: "Learn: trading questions answered",
+    description: "Plain answers with worked examples: gold pip value, lot size, support and resistance, risk per trade and more. Education only.",
+  },
   marketplaceIndex: {
     title: "Marketplace: independently verified trading systems",
     description: "Browse trading systems with evidence, validation and risk analysis computed by AT24, with a Trust State on every listing. No seller-authored claims.",

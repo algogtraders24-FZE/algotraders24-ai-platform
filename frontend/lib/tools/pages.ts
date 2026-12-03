@@ -10,6 +10,8 @@ export interface ToolPageDef {
   how: string[];
   faq: { q: string; a: string }[];
   videoHint: string;
+  /** A learning article on the same question. */
+  read?: { label: string; href: string };
 }
 
 export const TOOL_PAGES: readonly ToolPageDef[] = [
@@ -52,6 +54,7 @@ export const TOOL_PAGES: readonly ToolPageDef[] = [
       { q: "Why does the USD/JPY pip value change?", a: "A USD/JPY pip is 0.01 and is worth 1,000 yen per lot. Converting yen to dollars uses the current price, so the dollar value moves a little as the price moves." },
     ],
     videoHint: "What a pip is worth",
+    read: { label: "How much is 1 pip in gold? XAUUSD lot size explained", href: "/learn/one-pip-in-gold-xauusd-lot-size" },
   },
   {
     slug: "risk-reward-calculator",

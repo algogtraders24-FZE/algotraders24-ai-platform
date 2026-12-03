@@ -70,7 +70,7 @@ const nextConfig: NextConfig = {
   // changes, this value must be updated to match. frame-src's Turnstile
   // origin covers the internal iframe Turnstile's own script creates for
   // the CAPTCHA widget. The one iframe this app writes itself is the YouTube
-  // beginner-guide playlist on /resources/tutorials (youtube-nocookie.com,
+  // beginner-guide playlist on /resources/tutorials, listing videos and /learn articles (youtube-nocookie.com,
   // the privacy-enhanced embed host).
   // frame-ancestors 'none' is the CSP-native clickjacking defense used
   // here instead of X-Frame-Options - no page in this app is ever

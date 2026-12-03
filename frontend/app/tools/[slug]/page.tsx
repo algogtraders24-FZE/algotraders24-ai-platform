@@ -89,6 +89,12 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             </div>
           </div>
 
+          {t.read && (
+            <p className="leading-7 text-text-2">
+              Read next: <Link href={t.read.href} className="text-gold hover:underline">{t.read.label}</Link>
+            </p>
+          )}
+
           <div className="rounded-panel border border-gold/40 bg-ink-2 p-6">
             <h2 className="text-lg font-semibold text-text">Go further, free</h2>
             <p className="mt-2 leading-7 text-text-2">

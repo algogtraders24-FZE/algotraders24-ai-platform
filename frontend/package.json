@@ -223,6 +223,7 @@
     "validate:seo": "tsx scripts/validate-seo.ts",
     "validate:blog-search-text": "tsx scripts/validate-blog-search-text.ts",
     "validate:blog-plan": "tsx scripts/validate-blog-plan.ts",
+    "validate:learn": "tsx scripts/validate-learn.ts",
     "validate:calibration": "tsx scripts/validate-calibration.ts",
     "validate:market-alerts": "tsx scripts/validate-market-alerts.ts",
     "validate:copilot-context": "tsx scripts/validate-copilot-context.ts",
