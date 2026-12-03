@@ -92,6 +92,7 @@ export class ChartSignalService {
   async entryIsCurrent(input: RecordInput): Promise<boolean> {
     if (!isSignalTimeframe(input.timeframe)) return false;
     try {
+      await isChartableSymbol(input.symbol); // registers an Exness-only instrument on a fresh server instance
       const res = await marketData.getTimeSeriesWithProvenance({ symbol: input.symbol, interval: PROVIDER_INTERVAL[input.timeframe], outputSize: 5 });
       return marketEntryIsCurrent(input, normalizeCandles(res.candles).candles);
     } catch {
@@ -113,6 +114,8 @@ export class ChartSignalService {
       if (!isSignalTimeframe(timeframe)) continue;
       let candles: { time: number; high: number; low: number; close: number }[];
       try {
+        // an instrument the static catalog does not know (indices, oil, BTCUSDT) must be registered first, otherwise no provider serves it and the signal is never followed
+        await isChartableSymbol(symbol);
         const res = await marketData.getTimeSeriesWithProvenance({ symbol, interval: PROVIDER_INTERVAL[timeframe], outputSize: CANDLES_PER_FETCH });
         candles = normalizeCandles(res.candles).candles;
       } catch {
