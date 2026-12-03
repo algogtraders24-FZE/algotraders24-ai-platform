@@ -3,7 +3,7 @@
 //|          Breakout Expert Advisor for gold (XAUUSD), MetaTrader 5 |
 //+------------------------------------------------------------------+
 #property copyright "Algotraders24 AI"
-#property version   "1.00"
+#property version   "1.01"
 #property strict
 #property description "Gold Trinity EA - three breakout modules with a higher timeframe trend filter for XAUUSD."
 #property description "Daily profit and loss targets with automatic cooldown, break-even, trailing stop, spread and weekend shields."
@@ -343,7 +343,8 @@ int OnInit() {
    g_peakEquity = g_dailyStartEquity;
    g_cooldownUntil = 0; // No cooldown on init
    
-   EventSetTimer(1);
+   // the timer only refreshes the dashboard; without it the Strategy Tester runs much faster (OnTick still checks the cooldown)
+   if(!MQLInfoInteger(MQL_TESTER) || DashOn()) EventSetTimer(1);
    
    UpdateStatistics();
    CheckCooldown(); // Check if cooldown already expired
@@ -351,7 +352,7 @@ int OnInit() {
    ChartRedraw(0);
    
    long digits_long = SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
-   Print("=== Gold Trinity EA v1.00 on ", _Symbol, " @ ", AccountInfoString(ACCOUNT_COMPANY), " ===");
+   Print("=== Gold Trinity EA v1.01 on ", _Symbol, " @ ", AccountInfoString(ACCOUNT_COMPANY), " ===");
    Print("DIGITS=", (int)digits_long, " | EFF POINT=", DoubleToString(EffPoint(), (int)digits_long));
    if(InpUseDailyTargets)
       Print("DAILY TARGETS: Max Profit = +$", InpDailyMaxProfitUSD, " | Max Loss = -$", InpDailyMaxLossUSD, " | Cooldown = ", InpCooldownHours, "h");
@@ -394,8 +395,12 @@ void OnTick() {
    if(isBlocked) {
       DeleteAllPendingOrders();
    } else {
-      DeleteStalePendingOrders();
-      GuardPendingMargin();
+      static datetime lastHousekeeping = 0;
+      if(OrdersTotal() > 0 && TimeCurrent() != lastHousekeeping) {
+         lastHousekeeping = TimeCurrent();
+         DeleteStalePendingOrders();
+         GuardPendingMargin();
+      }
       if(IsNewBar()) PlaceBreakoutOrders();
    }
 }
@@ -424,7 +429,7 @@ void DrawFinalDashboard() {
    
    CreateRect(g_prefix+"Header", xLeft, yTop, wLeft, 55, clrPanelBG, clrGoldColor);
    SetLabel(g_prefix+"Brand", xLeft+10, yTop+8, "GOLD TRINITY EA", clrText, 12, "Arial Bold");
-   SetLabel(g_prefix+"Sub", xLeft+10, yTop+22, "v1.00 (" + _Symbol + ")", clrGoldColor, 9, "Arial");
+   SetLabel(g_prefix+"Sub", xLeft+10, yTop+22, "v1.01 (" + _Symbol + ")", clrGoldColor, 9, "Arial");
    
    string statusText = g_isPaused ? "PAUSED" : ((g_cooldownUntil > 0) ? "COOLDOWN" : "ACTIVE");
    color statusColor = g_isPaused ? clrTextRed : ((g_cooldownUntil > 0) ? clrOrange : clrTextGreen);
@@ -508,7 +513,7 @@ void DrawFinalDashboard() {
    CreateButton(g_prefix+"BtnPause", xLeft+10, yButtons, 140, 28, g_isPaused ? "RESUME" : "PAUSE", clrText, g_isPaused ? clrGreen : clrRed);
    CreateButton(g_prefix+"BtnClose", xLeft+155, yButtons, 140, 28, "CLOSE ALL", clrText, clrOrange);
    
-   SetLabel(g_prefix+"Footer", xLeft+10, yButtons+32, "Gold Trinity EA v1.00", clrGoldColor, 7, "Arial");
+   SetLabel(g_prefix+"Footer", xLeft+10, yButtons+32, "Gold Trinity EA v1.01", clrGoldColor, 7, "Arial");
    
    int yTrades = yButtons + 50;
    CreateRect(g_prefix+"TradesBG", xLeft, yTrades, wLeft, 100, clrBG, clrGrayBox);
@@ -625,7 +630,17 @@ void UpdateStatistics() {
 }
 
 //+------------------------------------------------------------------+
+// Forget positions that were closed by stop loss or take profit, so the list searched on every tick stays small.
+void PruneLocks() {
+   static datetime last = 0;
+   if(TimeCurrent() - last < 60) return;
+   last = TimeCurrent();
+   for(int i = ArraySize(g_locks) - 1; i >= 0; i--)
+      if(!PositionSelectByTicket(g_locks[i].ticket)) RemoveLock(i);
+}
+
 void ManageTradeExits() {
+   PruneLocks();
    double point = EffPoint();
    
    long digits_long = SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
@@ -942,7 +957,7 @@ void GuardPendingMargin() {
 
 //+------------------------------------------------------------------+
 void DeleteStalePendingOrders() {
-   if(!MarketOpen()) return;
+   if(OrdersTotal() == 0 || !MarketOpen()) return;
    datetime now = TimeCurrent();
    for(int i = OrdersTotal() - 1; i >= 0; i--) {
       ulong t = OrderGetTicket(i);
@@ -956,7 +971,7 @@ void DeleteStalePendingOrders() {
 
 //+------------------------------------------------------------------+
 void DeleteAllPendingOrders() {
-   if(!MarketOpen()) return;
+   if(OrdersTotal() == 0 || !MarketOpen()) return;
    for(int i = OrdersTotal() - 1; i >= 0; i--) {
       ulong t = OrderGetTicket(i);
       if(t > 0 && OrderGetString(ORDER_SYMBOL) == _Symbol && OrderGetInteger(ORDER_MAGIC) == (long)InpMagicNumber) {
@@ -982,9 +997,7 @@ int CountTodayTrades() {
 
 //+------------------------------------------------------------------+
 void CheckNewDay() {
-   MqlDateTime dt; TimeCurrent(dt);
-   string dateStr = StringFormat("%04d.%02d.%02d 00:00:00", dt.year, dt.mon, dt.day);
-   datetime ts = StringToTime(dateStr);
+   datetime ts = (datetime)(TimeCurrent() - TimeCurrent() % 86400);   // today 00:00 (no string work on every tick)
    
    if(TimeCurrent() >= ts && g_todayStart != ts) {
       g_todayStart = ts; g_tradesToday = 0;

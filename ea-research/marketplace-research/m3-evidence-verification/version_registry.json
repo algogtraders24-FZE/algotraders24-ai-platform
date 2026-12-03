@@ -124,5 +124,10 @@
     "tradingSystemId": "AT24-HEDGE-EA",
     "tradingSystemName": "AT24 Hedge EA (gold breakout EA for MT5, cluster of orders with staggered targets)",
     "versionString": "v1.11 (the Strategy Tester run was made with the v1.10 build; the trading settings of v1.10 and v1.11 are identical, v1.11 only adds the licence gate). Evidence is the real MT5 Strategy Tester .xlsx export (ICMarketsSC-Demo, XAUUSD H1, 2025.01.01-2026.10.27, 1,000 USD start, 0.10 lot per order, cluster of 5 orders, 9,050 deals pairs) parsed by the M2 xlsx adapter. Disclosed limits of this run: history quality 31% real ticks, zero commission in the report, about 52% of the net profit from three months (2026-01 to 2026-03), one period on one broker feed, the news filter was not active in the tester, and the orders of one signal move together (1,819 entry signals behind 9,050 orders). Backtest only: no forward test."
+  },
+  "AT24-GOLD-TRINITY-v1.00": {
+    "tradingSystemId": "AT24-GOLD-TRINITY",
+    "tradingSystemName": "Gold Trinity EA (XXX Gold v1.06 code)",
+    "versionString": "v1.00"
   }
 }

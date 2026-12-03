@@ -15,7 +15,7 @@ const RELEASES_DIR = path.join(__dirname, "..", "private-releases");
 const SLUG = "at24-gold-trinity-ea";
 const ID = "AT24-GOLD-TRINITY";
 const VERSION_ID = "AT24-GOLD-TRINITY-v1.00";
-const ZIP = "Gold_Trinity_EA_MT5_v1.00.zip";
+const ZIP = "Gold_Trinity_EA_MT5_v1.01.zip";
 const PRICE_USD = 499;
 
 async function main() {

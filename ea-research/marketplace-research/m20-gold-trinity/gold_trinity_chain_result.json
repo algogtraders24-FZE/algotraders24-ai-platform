@@ -1,0 +1,893 @@
+{
+  "_provenance": {
+    "generatedBy": "generate_goldtrinity_chain.py",
+    "generatedAt": "2026-12-03T20:15:53.056378Z",
+    "note": "Real, deterministic M3/M4/M5/M7 result from the real MT5 Strategy Tester .xlsx export - not fabricated, not a mock fixture."
+  },
+  "tradingSystemId": "AT24-GOLD-TRINITY",
+  "versionId": "AT24-GOLD-TRINITY-v1.00",
+  "m3": {
+    "status": "VERIFIED",
+    "evidenceId": "7abe989a6f93133e",
+    "warnings": [
+      "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'spreadModel' is null",
+      "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'commissionModel' is null",
+      "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'swapModel' is null",
+      "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'tickDataQuality' is null"
+    ]
+  },
+  "m4": {
+    "overallStatus": "PASS",
+    "evidenceId": "7abe989a6f93133e",
+    "recordStatuses": {
+      "SAMPLE_SIZE": "PASS",
+      "OUT_OF_SAMPLE": "PASS",
+      "WALK_FORWARD": "PASS",
+      "TEMPORAL_STABILITY": "PASS",
+      "REGIME_COVERAGE": "INCONCLUSIVE",
+      "PERFORMANCE_DISTRIBUTION": "PASS",
+      "PARAMETER_SENSITIVITY": "INCONCLUSIVE"
+    }
+  },
+  "m5": {
+    "status": "PARTIAL",
+    "riskAnalysisId": "da0819f7f0448c92",
+    "riskAnalysisHash": "da0819f7f0448c92",
+    "dataQuality": {
+      "drawdown": "LIMITED",
+      "lossDistribution": "AVAILABLE",
+      "winDistribution": "AVAILABLE",
+      "expectancy": "AVAILABLE",
+      "lossStreaks": "AVAILABLE",
+      "recovery": "LIMITED",
+      "tailRisk": "AVAILABLE",
+      "concentration": "AVAILABLE",
+      "temporalRisk": "AVAILABLE",
+      "regimeRisk": "UNAVAILABLE",
+      "exposureRisk": "AVAILABLE",
+      "costRisk": "AVAILABLE"
+    }
+  },
+  "m7": {
+    "status": "LIMITED",
+    "reasonCode": "RISK_ANALYSIS_PARTIAL",
+    "explanation": "Evidence and Validation are sufficient, but RiskAnalysis (M5) is PARTIAL -- incomplete dimensions: drawdown, recovery, regimeRisk.",
+    "id": "7561693f84cfa281",
+    "generatedAt": "2026-12-03T20:15:58.187283Z"
+  },
+  "evidenceId": "7abe989a6f93133e",
+  "evidenceHash": "7abe989a6f93133e",
+  "validationId": "7abe989a6f93133e",
+  "validationHash": "7abe989a6f93133e",
+  "riskAnalysisId": "da0819f7f0448c92",
+  "riskAnalysisHash": "da0819f7f0448c92",
+  "trustStatusId": "7561693f84cfa281",
+  "lastEvidenceAt": "2026-11-30T23:58:57",
+  "m4_full": {
+    "evidenceId": "7abe989a6f93133e",
+    "versionId": "AT24-GOLD-TRINITY-v1.00",
+    "datasetHash": "12298fc36ee6446a",
+    "engineVersion": "AT24-M4-Validation-Engine-v1.0",
+    "methodologyVersion": "M4-methodology-v1",
+    "overallStatus": "PASS",
+    "records": [
+      {
+        "validationId": "SAMPLE_SIZE:7abe989a6f93133e",
+        "versionId": "AT24-GOLD-TRINITY-v1.00",
+        "evidenceId": "7abe989a6f93133e",
+        "validationType": "SAMPLE_SIZE",
+        "rulesetVersion": "none-defined",
+        "datasetIdentity": "trades[]",
+        "datasetHash": "12298fc36ee6446a",
+        "inputEvidenceHash": "7abe989a6f93133e",
+        "startedAt": "2026-12-03T20:15:28.982692Z",
+        "completedAt": "2026-12-03T20:15:30.177367Z",
+        "methodology": "Direct count/duration measurement, no acceptance threshold applied.",
+        "parameters": {},
+        "metrics": {
+          "tradeCount": 29479,
+          "profitTradeCount": 15375,
+          "lossTradeCount": 14104,
+          "breakEvenTradeCount": 0,
+          "durationDays": 697,
+          "tradesPerMonth": 1287.43,
+          "observationsPerYear": {
+            "2025": 16248,
+            "2026": 13231
+          }
+        },
+        "findings": [
+          "29479 trades over 697 days (1.9 years) across 2 distinct calendar years."
+        ],
+        "warnings": [],
+        "status": "PASS",
+        "createdBy": "AT24-M4-Validation-Engine-v1.0"
+      },
+      {
+        "validationId": "OUT_OF_SAMPLE:7abe989a6f93133e",
+        "versionId": "AT24-GOLD-TRINITY-v1.00",
+        "evidenceId": "7abe989a6f93133e",
+        "validationType": "OUT_OF_SAMPLE",
+        "rulesetVersion": "none-defined",
+        "datasetIdentity": "trades[]",
+        "datasetHash": "12298fc36ee6446a",
+        "inputEvidenceHash": "7abe989a6f93133e",
+        "startedAt": "2026-12-03T20:15:30.178363Z",
+        "completedAt": "2026-12-03T20:15:35.168514Z",
+        "methodology": "Time-based split at 80% of [first trade, last trade] duration (M4-methodology-v1).",
+        "parameters": {
+          "splitRatio": 0.8,
+          "boundary": "2026-07-14T11:47:25.400000"
+        },
+        "metrics": {
+          "inSampleMetrics": {
+            "netProfit": 18546.91,
+            "profitFactor": 1.0975,
+            "winRate": 0.5214,
+            "avgTrade": 0.75,
+            "expectedPayoff": 0.75,
+            "maxDrawdown": {
+              "absolute": 6182.06,
+              "percent": 0.2369
+            },
+            "recoveryFactor": 3.0001,
+            "sharpe": 0.0441,
+            "sortino": 0.6696,
+            "largestWin": 51.88,
+            "largestLoss": -48.39,
+            "consecutiveWins": 80,
+            "consecutiveLosses": 61,
+            "tradeCount": 24586,
+            "_annualized": false,
+            "_depositUsedForDrawdown": 10000.0,
+            "_note": "Sharpe/Sortino are per-trade, not annualized -- annualization needs a trading-frequency assumption not made here (see design doc 2.4). maxDrawdown.percent is relative to account equity (deposit + cumulative profit)."
+          },
+          "outOfSampleMetrics": {
+            "netProfit": 4336.52,
+            "profitFactor": 1.1139,
+            "winRate": 0.5224,
+            "avgTrade": 0.89,
+            "expectedPayoff": 0.89,
+            "maxDrawdown": {
+              "absolute": 1517.12,
+              "percent": 0.123
+            },
+            "recoveryFactor": 2.8584,
+            "sharpe": 0.0506,
+            "sortino": 0.3421,
+            "largestWin": 61.72,
+            "largestLoss": -65.1,
+            "consecutiveWins": 48,
+            "consecutiveLosses": 36,
+            "tradeCount": 4893,
+            "_annualized": false,
+            "_depositUsedForDrawdown": 10000.0,
+            "_note": "Sharpe/Sortino are per-trade, not annualized -- annualization needs a trading-frequency assumption not made here (see design doc 2.4). maxDrawdown.percent is relative to account equity (deposit + cumulative profit)."
+          },
+          "inSampleTradeCount": 24586,
+          "outOfSampleTradeCount": 4893
+        },
+        "findings": [
+          "Split boundary (time-based, 80% in-sample): 2026-07-14T11:47:25.400000",
+          "In-sample: 24586 trades. Out-of-sample: 4893 trades.",
+          "In-sample and out-of-sample metrics computed independently and are reported separately below -- never combined into one number."
+        ],
+        "warnings": [],
+        "status": "PASS",
+        "createdBy": "AT24-M4-Validation-Engine-v1.0"
+      },
+      {
+        "validationId": "WALK_FORWARD:7abe989a6f93133e",
+        "versionId": "AT24-GOLD-TRINITY-v1.00",
+        "evidenceId": "7abe989a6f93133e",
+        "validationType": "WALK_FORWARD",
+        "rulesetVersion": "none-defined",
+        "datasetIdentity": "trades[]",
+        "datasetHash": "12298fc36ee6446a",
+        "inputEvidenceHash": "7abe989a6f93133e",
+        "startedAt": "2026-12-03T20:15:35.169516Z",
+        "completedAt": "2026-12-03T20:15:37.880028Z",
+        "methodology": "Expanding-window, one test window per calendar year (M4-methodology-v1). Never collapsed into a single score.",
+        "parameters": {
+          "windowDefinition": "calendar-year",
+          "windowCount": 1
+        },
+        "metrics": {
+          "windows": [
+            {
+              "testYear": 2026,
+              "trainStart": "2025-01-02T11:01:19",
+              "trainEnd": "2025-12-31T22:33:02",
+              "testStart": "2026-01-01T00:00:00",
+              "testEnd": "2026-12-31T23:59:59",
+              "trainTradeCount": 16248,
+              "testTradeCount": 13231,
+              "trainMetrics": {
+                "netProfit": 19338.38,
+                "profitFactor": 1.1584,
+                "winRate": 0.534,
+                "avgTrade": 1.19,
+                "expectedPayoff": 1.19,
+                "maxDrawdown": {
+                  "absolute": 6182.06,
+                  "percent": 0.2369
+                },
+                "recoveryFactor": 3.1281,
+                "sharpe": 0.0697,
+                "sortino": 0.8987,
+                "largestWin": 32.81,
+                "largestLoss": -48.39,
+                "consecutiveWins": 80,
+                "consecutiveLosses": 61,
+                "tradeCount": 16248,
+                "_annualized": false,
+                "_depositUsedForDrawdown": 10000.0,
+                "_note": "Sharpe/Sortino are per-trade, not annualized -- annualization needs a trading-frequency assumption not made here (see design doc 2.4). maxDrawdown.percent is relative to account equity (deposit + cumulative profit)."
+              },
+              "testMetrics": {
+                "netProfit": 3545.05,
+                "profitFactor": 1.0334,
+                "winRate": 0.5063,
+                "avgTrade": 0.27,
+                "expectedPayoff": 0.27,
+                "maxDrawdown": {
+                  "absolute": 3586.68,
+                  "percent": 0.3435
+                },
+                "recoveryFactor": 0.9884,
+                "sharpe": 0.0155,
+                "sortino": 0.1645,
+                "largestWin": 61.72,
+                "largestLoss": -65.1,
+                "consecutiveWins": 48,
+                "consecutiveLosses": 47,
+                "tradeCount": 13231,
+                "_annualized": false,
+                "_depositUsedForDrawdown": 10000.0,
+                "_note": "Sharpe/Sortino are per-trade, not annualized -- annualization needs a trading-frequency assumption not made here (see design doc 2.4). maxDrawdown.percent is relative to account equity (deposit + cumulative profit)."
+              },
+              "configurationVersion": "AT24-GOLD-TRINITY-v1.00",
+              "status": "PASS"
+            }
+          ]
+        },
+        "findings": [
+          "1 walk-forward windows (one per calendar year from 2026 to 2026, 2025 reserved as the initial training-only period). Same configuration (AT24-GOLD-TRINITY-v1.00) used in every window -- no re-optimization between windows."
+        ],
+        "warnings": [],
+        "status": "PASS",
+        "createdBy": "AT24-M4-Validation-Engine-v1.0"
+      },
+      {
+        "validationId": "TEMPORAL_STABILITY:7abe989a6f93133e",
+        "versionId": "AT24-GOLD-TRINITY-v1.00",
+        "evidenceId": "7abe989a6f93133e",
+        "validationType": "TEMPORAL_STABILITY",
+        "rulesetVersion": "none-defined",
+        "datasetIdentity": "trades[]",
+        "datasetHash": "12298fc36ee6446a",
+        "inputEvidenceHash": "7abe989a6f93133e",
+        "startedAt": "2026-12-03T20:15:37.886180Z",
+        "completedAt": "2026-12-03T20:15:39.324628Z",
+        "methodology": "Calendar-period aggregation (month/quarter/year) plus inter-trade gap and best-single-period concentration.",
+        "parameters": {},
+        "metrics": {
+          "monthly": {
+            "2025-01": {
+              "tradeCount": 1431,
+              "netProfit": 1709.09
+            },
+            "2025-02": {
+              "tradeCount": 1232,
+              "netProfit": 2607.09
+            },
+            "2025-03": {
+              "tradeCount": 1255,
+              "netProfit": 3324.7
+            },
+            "2025-04": {
+              "tradeCount": 1370,
+              "netProfit": 3508.24
+            },
+            "2025-05": {
+              "tradeCount": 1438,
+              "netProfit": 1999.48
+            },
+            "2025-06": {
+              "tradeCount": 1239,
+              "netProfit": -1515.91
+            },
+            "2025-07": {
+              "tradeCount": 1473,
+              "netProfit": 4342.18
+            },
+            "2025-08": {
+              "tradeCount": 1352,
+              "netProfit": -4766.62
+            },
+            "2025-09": {
+              "tradeCount": 1410,
+              "netProfit": 3428.08
+            },
+            "2025-10": {
+              "tradeCount": 1432,
+              "netProfit": 3483.95
+            },
+            "2025-11": {
+              "tradeCount": 1216,
+              "netProfit": 1219.46
+            },
+            "2025-12": {
+              "tradeCount": 1400,
+              "netProfit": -1.36
+            },
+            "2026-01": {
+              "tradeCount": 1339,
+              "netProfit": -453.08
+            },
+            "2026-02": {
+              "tradeCount": 1220,
+              "netProfit": -1329.59
+            },
+            "2026-03": {
+              "tradeCount": 1314,
+              "netProfit": 1669.27
+            },
+            "2026-04": {
+              "tradeCount": 1176,
+              "netProfit": -922.27
+            },
+            "2026-05": {
+              "tradeCount": 1320,
+              "netProfit": -599.94
+            },
+            "2026-06": {
+              "tradeCount": 1401,
+              "netProfit": 903.77
+            },
+            "2026-07": {
+              "tradeCount": 1424,
+              "netProfit": 584.25
+            },
+            "2026-08": {
+              "tradeCount": 1375,
+              "netProfit": 741.66
+            },
+            "2026-09": {
+              "tradeCount": 794,
+              "netProfit": 530.83
+            },
+            "2026-10": {
+              "tradeCount": 963,
+              "netProfit": -302.99
+            },
+            "2026-11": {
+              "tradeCount": 905,
+              "netProfit": 2723.14
+            }
+          },
+          "quarterly": {
+            "2025-Q1": {
+              "tradeCount": 3918,
+              "netProfit": 7640.88
+            },
+            "2025-Q2": {
+              "tradeCount": 4047,
+              "netProfit": 3991.81
+            },
+            "2025-Q3": {
+              "tradeCount": 4235,
+              "netProfit": 3003.64
+            },
+            "2025-Q4": {
+              "tradeCount": 4048,
+              "netProfit": 4702.05
+            },
+            "2026-Q1": {
+              "tradeCount": 3873,
+              "netProfit": -113.4
+            },
+            "2026-Q2": {
+              "tradeCount": 3897,
+              "netProfit": -618.44
+            },
+            "2026-Q3": {
+              "tradeCount": 3593,
+              "netProfit": 1856.74
+            },
+            "2026-Q4": {
+              "tradeCount": 1868,
+              "netProfit": 2420.15
+            }
+          },
+          "yearly": {
+            "2025": {
+              "tradeCount": 16248,
+              "netProfit": 19338.38
+            },
+            "2026": {
+              "tradeCount": 13231,
+              "netProfit": 3545.05
+            }
+          },
+          "longestInactiveGapDays": 3,
+          "bestMonthShareOfPositiveMonths": 0.1325,
+          "winningMonths": 15,
+          "losingMonths": 8,
+          "flatMonths": 0
+        },
+        "findings": [
+          "23 distinct months, 2 distinct years represented.",
+          "Longest gap with zero trades: 3 days.",
+          "The single best month accounts for 13.2% of all positive monthly profit -- reported as a fact, no pass/fail threshold applied."
+        ],
+        "warnings": [],
+        "status": "PASS",
+        "createdBy": "AT24-M4-Validation-Engine-v1.0"
+      },
+      {
+        "validationId": "REGIME_COVERAGE:7abe989a6f93133e",
+        "versionId": "AT24-GOLD-TRINITY-v1.00",
+        "evidenceId": "7abe989a6f93133e",
+        "validationType": "REGIME_COVERAGE",
+        "rulesetVersion": "none-defined",
+        "datasetIdentity": "trades[]",
+        "datasetHash": "12298fc36ee6446a",
+        "inputEvidenceHash": "7abe989a6f93133e",
+        "startedAt": "2026-12-03T20:15:39.333620Z",
+        "completedAt": "2026-12-03T20:15:39.352791Z",
+        "methodology": "Per-regime trade grouping using Trade.marketRegime, when present.",
+        "parameters": {},
+        "metrics": {
+          "regimesRepresented": [],
+          "tradeCountByRegime": {}
+        },
+        "findings": [
+          "No trades in this Evidence carry a marketRegime tag -- regime coverage cannot be computed for this Evidence. No regime classifier exists yet in this research program (see design doc section 11); this is reported honestly, not fabricated."
+        ],
+        "warnings": [],
+        "status": "INCONCLUSIVE",
+        "createdBy": "AT24-M4-Validation-Engine-v1.0"
+      },
+      {
+        "validationId": "PERFORMANCE_DISTRIBUTION:7abe989a6f93133e",
+        "versionId": "AT24-GOLD-TRINITY-v1.00",
+        "evidenceId": "7abe989a6f93133e",
+        "validationType": "PERFORMANCE_DISTRIBUTION",
+        "rulesetVersion": "none-defined",
+        "datasetIdentity": "trades[]",
+        "datasetHash": "12298fc36ee6446a",
+        "inputEvidenceHash": "7abe989a6f93133e",
+        "startedAt": "2026-12-03T20:15:39.352913Z",
+        "completedAt": "2026-12-03T20:15:39.824523Z",
+        "methodology": "Distribution statistics beyond total return: median, expectancy, streaks, top-decile concentration.",
+        "parameters": {},
+        "metrics": {
+          "profitFactor": 1.1003,
+          "winRate": 0.5216,
+          "avgTrade": 0.78,
+          "medianTrade": 6.36,
+          "expectancy": 0.7763,
+          "maxDrawdown": {
+            "absolute": 6182.06,
+            "percent": 0.2369
+          },
+          "largestWin": 61.72,
+          "largestLoss": -65.1,
+          "consecutiveWins": 80,
+          "consecutiveLosses": 61,
+          "topDecileWinShareOfGrossProfit": 0.1518
+        },
+        "findings": [
+          "Median trade P&L: 6.36. Expectancy per trade: 0.7763.",
+          "Best 10% of winning trades account for 15.2% of total gross profit -- a concentration fact, not a pass/fail judgment."
+        ],
+        "warnings": [],
+        "status": "PASS",
+        "createdBy": "AT24-M4-Validation-Engine-v1.0"
+      },
+      {
+        "validationId": "PARAMETER_SENSITIVITY:7abe989a6f93133e",
+        "versionId": "AT24-GOLD-TRINITY-v1.00",
+        "evidenceId": "7abe989a6f93133e",
+        "validationType": "PARAMETER_SENSITIVITY",
+        "rulesetVersion": "none-defined",
+        "datasetIdentity": "n/a",
+        "datasetHash": "12298fc36ee6446a",
+        "inputEvidenceHash": "7abe989a6f93133e",
+        "startedAt": "2026-12-03T20:15:39.827513Z",
+        "completedAt": "2026-12-03T20:15:39.827513Z",
+        "methodology": "Baseline-vs-perturbed-configuration comparison (framework only -- see design doc section 12).",
+        "parameters": {},
+        "metrics": {},
+        "findings": [
+          "Not executed for this Evidence: real parameter-sensitivity analysis requires new backtests with perturbed EA inputs, which this sprint's guardrails explicitly forbid ('Do not optimize G01. Do not change G01 parameters.'). The framework itself is built and verified against synthetic configurations (see test_validation_engine.py Test H). Deferred to a future sprint that explicitly authorizes new runs."
+        ],
+        "warnings": [],
+        "status": "INCONCLUSIVE",
+        "createdBy": "AT24-M4-Validation-Engine-v1.0"
+      }
+    ]
+  },
+  "m5_full": {
+    "riskAnalysisId": "da0819f7f0448c92",
+    "versionId": "AT24-GOLD-TRINITY-v1.00",
+    "evidenceId": "7abe989a6f93133e",
+    "validationId": "e5a84bc2a64cd257",
+    "rulesetVersion": "none-defined",
+    "methodologyVersion": "M5-methodology-v1",
+    "inputEvidenceHash": "7abe989a6f93133e",
+    "inputValidationHash": "e5a84bc2a64cd257",
+    "generatedAt": "2026-12-03T20:15:52.543893Z",
+    "drawdown": {
+      "curveType": "balance (trade-close), NOT intraday equity -- see design doc section 8",
+      "equityDrawdownAvailable": false,
+      "balanceDrawdownAvailable": true,
+      "maxDrawdown": 6182.06,
+      "maxDrawdownPercent": 0.2369,
+      "maxDrawdownDurationDays": 73,
+      "averageDrawdown": 405.71,
+      "medianDrawdown": 134.15,
+      "drawdownFrequency": 133,
+      "episodeCount": 133,
+      "unrecoveredEpisodes": 1,
+      "dataQuality": "LIMITED",
+      "note": "DRAWDOWN_ANALYSIS_LIMITED: no intraday/tick equity series exists in this Evidence (Evidence.curves is empty) -- figures above are BALANCE drawdown (closed trades only), not EQUITY drawdown."
+    },
+    "lossDistribution": {
+      "count": 14104,
+      "largestLoss": -65.1,
+      "averageLoss": -16.18,
+      "medianLoss": -16.05,
+      "stdevLoss": 1.47,
+      "percentiles": {
+        "P50": 16.05,
+        "P75": 16.14,
+        "P90": 16.53,
+        "P95": 16.67,
+        "P99": 17.84
+      },
+      "maxConsecutiveLosses": 61,
+      "averageConsecutiveLossLength": 8.57,
+      "lossStreakEpisodes": 1645,
+      "clusteredLossShare": 0.9848,
+      "dataQuality": "AVAILABLE",
+      "note": null
+    },
+    "winDistribution": {
+      "count": 15375,
+      "largestWin": 61.72,
+      "averageWin": 16.33,
+      "medianWin": 13.32,
+      "stdevWin": 7.59,
+      "percentiles": {
+        "P50": 13.32,
+        "P75": 23.99,
+        "P90": 24.04,
+        "P95": 24.13,
+        "P99": 25.04
+      },
+      "maxConsecutiveWins": 80,
+      "averageConsecutiveWinLength": 9.35,
+      "winStreakEpisodes": 1645,
+      "dataQuality": "AVAILABLE",
+      "note": null
+    },
+    "expectancy": {
+      "expectancyPerTrade": 0.7763,
+      "averageWin": 16.33,
+      "averageLoss": -16.18,
+      "winLossRatio": 1.0093,
+      "profitFactorNet": 1.1003,
+      "grossProfitNet": 251139.46,
+      "grossLossNet": -228256.03,
+      "netResult": 22883.43,
+      "grossProfitRaw": 252501.09,
+      "grossLossRaw": -227941.98,
+      "dataQuality": "AVAILABLE",
+      "note": null
+    },
+    "lossStreaks": {
+      "maxConsecutiveLosses": 61,
+      "maxLossStreakDurationDays": 2,
+      "capitalImpactOfLongestLossStreak": -1007.16,
+      "capitalImpactPctOfDeposit": 0.1007,
+      "dataQuality": "AVAILABLE"
+    },
+    "recovery": {
+      "recoveryEpisodes": 132,
+      "unrecoveredEpisodesAtEndOfPeriod": 1,
+      "averageRecoveryDurationDays": 4.9,
+      "percentOfPeriodBelowPriorPeak": 0.9139,
+      "dataQuality": "LIMITED",
+      "note": "Recovery timing is reconstructed from the same balance-level (trade-close) equity curve as drawdown -- not intraday equity. See drawdown section."
+    },
+    "tailRisk": {
+      "worst1Trade": -65.1,
+      "worst5Trades": -313.52,
+      "worst10Trades": -558.54,
+      "worst1SharePctOfGrossLoss": 0.0003,
+      "worst5SharePctOfGrossLoss": 0.0014,
+      "worst10SharePctOfGrossLoss": 0.0024,
+      "P95Loss": 16.67,
+      "P99Loss": 17.84,
+      "largestDrawdown": 6182.06,
+      "worstLossStreakCapitalImpact": -1007.16,
+      "dataQuality": "AVAILABLE",
+      "note": null
+    },
+    "concentration": {
+      "top1PctWinnersShareOfGrossProfit": 0.0184,
+      "top5PctWinnersShareOfGrossProfit": 0.0781,
+      "dataQuality": "AVAILABLE",
+      "bestYear": {
+        "year": "2025",
+        "tradeCount": 16248,
+        "netProfit": 19338.38
+      },
+      "worstYear": {
+        "year": "2026",
+        "tradeCount": 13231,
+        "netProfit": 3545.05
+      },
+      "bestMonth": {
+        "month": "2025-07",
+        "tradeCount": 1473,
+        "netProfit": 4342.18
+      },
+      "worstMonth": {
+        "month": "2025-08",
+        "tradeCount": 1352,
+        "netProfit": -4766.62
+      },
+      "positivePeriodsCount": 15,
+      "negativePeriodsCount": 8,
+      "source": "reused from M4 TEMPORAL_STABILITY record (not recomputed)"
+    },
+    "temporalRisk": {
+      "perYear": {
+        "2025": {
+          "tradeCount": 16248,
+          "maxDrawdownWithinYear": 6182.06,
+          "maxConsecutiveLossesWithinYear": 61
+        },
+        "2026": {
+          "tradeCount": 13231,
+          "maxDrawdownWithinYear": 3586.68,
+          "maxConsecutiveLossesWithinYear": 47
+        }
+      },
+      "worstDrawdownYear": "2025",
+      "dataQuality": "AVAILABLE",
+      "note": "Per-year drawdown/loss-streak computed fresh here (not in M4's TEMPORAL_STABILITY, which only tracked net profit/PF per period)."
+    },
+    "regimeRisk": {
+      "dataQuality": "UNAVAILABLE",
+      "note": "REGIME_DATA_UNAVAILABLE: no trades in this Evidence carry a marketRegime tag. No regime classifier exists yet in this research program -- not inferred.",
+      "riskByRegime": {}
+    },
+    "exposureRisk": {
+      "positionSize": {
+        "maxPositionSize": 0.01,
+        "averagePositionSize": 0.01,
+        "positionSizeStdev": 0.0,
+        "topDecilePositionShareOfTotalVolume": 0.1
+      },
+      "directionalConcentration": {
+        "long": 15804,
+        "short": 13675,
+        "longSharePct": 0.5361
+      },
+      "simultaneousExposure": {
+        "maxSimultaneousPositions": 110,
+        "hadOverlappingPositions": true,
+        "totalOverlapDurationHours": 11717.47
+      },
+      "dataQuality": "AVAILABLE",
+      "note": null
+    },
+    "costRisk": {
+      "totalCommission": 0.0,
+      "totalSwap": -1675.68,
+      "totalCost": -1675.68,
+      "costPerTrade": -0.0568,
+      "costAsPctOfGrossProfit": 0.0066,
+      "costAsPctOfGrossLoss": 0.0074,
+      "spreadModel": "UNKNOWN",
+      "dataQuality": "AVAILABLE",
+      "note": "spreadModel is UNKNOWN (not zero) -- the source report doesn't expose it; commission/swap above are real measured values, independent of this gap."
+    },
+    "dataQuality": {
+      "drawdown": "LIMITED",
+      "lossDistribution": "AVAILABLE",
+      "winDistribution": "AVAILABLE",
+      "expectancy": "AVAILABLE",
+      "lossStreaks": "AVAILABLE",
+      "recovery": "LIMITED",
+      "tailRisk": "AVAILABLE",
+      "concentration": "AVAILABLE",
+      "temporalRisk": "AVAILABLE",
+      "regimeRisk": "UNAVAILABLE",
+      "exposureRisk": "AVAILABLE",
+      "costRisk": "AVAILABLE"
+    },
+    "findings": [
+      "Max drawdown (balance): 6182.06 (0.2369), 133 drawdown episodes, 1 unrecovered at end of period.",
+      "Expectancy per trade: 0.7763. Max consecutive losses: 61."
+    ],
+    "warnings": [],
+    "limitations": [
+      "DRAWDOWN_ANALYSIS_LIMITED: no intraday/tick equity series exists in this Evidence (Evidence.curves is empty) -- figures above are BALANCE drawdown (closed trades only), not EQUITY drawdown.",
+      "Recovery timing is reconstructed from the same balance-level (trade-close) equity curve as drawdown -- not intraday equity. See drawdown section.",
+      "REGIME_DATA_UNAVAILABLE: no trades in this Evidence carry a marketRegime tag. No regime classifier exists yet in this research program -- not inferred.",
+      "spreadModel is UNKNOWN (not zero) -- the source report doesn't expose it; commission/swap above are real measured values, independent of this gap."
+    ],
+    "status": "PARTIAL",
+    "riskAnalysisHash": "da0819f7f0448c92",
+    "createdBy": "AT24-M5-Risk-Analysis-Engine-v1.0"
+  },
+  "m6_full": [
+    {
+      "tradingSystemId": "AT24-GOLD-TRINITY",
+      "versionId": "AT24-GOLD-TRINITY-v1.00",
+      "evidenceId": null,
+      "validationId": null,
+      "riskAnalysisId": null,
+      "eventType": "SYSTEM_CREATED",
+      "observedAt": "2026-12-03T20:15:53.056378Z",
+      "recordedAt": "2026-12-03T20:15:53.056378Z",
+      "source": "AT24-M6-History-Engine-v1.0",
+      "sourceHash": null,
+      "payload": {
+        "tradingSystemId": "AT24-GOLD-TRINITY"
+      },
+      "previousEventId": null,
+      "previousEventHash": null,
+      "rulesetVersion": "none-defined",
+      "methodologyVersion": "M6-methodology-v1",
+      "createdBy": "AT24-M6-History-Engine-v1.0",
+      "historyEventId": "1482328dc0795f37",
+      "contentHash": "1482328dc0795f37"
+    },
+    {
+      "tradingSystemId": "AT24-GOLD-TRINITY",
+      "versionId": "AT24-GOLD-TRINITY-v1.00",
+      "evidenceId": null,
+      "validationId": null,
+      "riskAnalysisId": null,
+      "eventType": "VERSION_CREATED",
+      "observedAt": "2026-12-03T20:15:53.056378Z",
+      "recordedAt": "2026-12-03T20:15:53.056378Z",
+      "source": "AT24-M6-History-Engine-v1.0",
+      "sourceHash": null,
+      "payload": {
+        "versionId": "AT24-GOLD-TRINITY-v1.00"
+      },
+      "previousEventId": "1482328dc0795f37",
+      "previousEventHash": "1482328dc0795f37",
+      "rulesetVersion": "none-defined",
+      "methodologyVersion": "M6-methodology-v1",
+      "createdBy": "AT24-M6-History-Engine-v1.0",
+      "historyEventId": "db28203c64c28776",
+      "contentHash": "db28203c64c28776"
+    },
+    {
+      "tradingSystemId": "AT24-GOLD-TRINITY",
+      "versionId": "AT24-GOLD-TRINITY-v1.00",
+      "evidenceId": "7abe989a6f93133e",
+      "validationId": null,
+      "riskAnalysisId": null,
+      "eventType": "EVIDENCE_ADDED",
+      "observedAt": "2026-11-30T23:58:57",
+      "recordedAt": "2026-12-03T20:15:53.056378Z",
+      "source": "AT24-M2-Evidence-Engine-v0.2",
+      "sourceHash": "7abe989a6f93133e",
+      "payload": {
+        "sourceAdapter": "mt5-deals-table-v1",
+        "tradeCount": 29479
+      },
+      "previousEventId": "db28203c64c28776",
+      "previousEventHash": "db28203c64c28776",
+      "rulesetVersion": "none-defined",
+      "methodologyVersion": "M6-methodology-v1",
+      "createdBy": "AT24-M6-History-Engine-v1.0",
+      "historyEventId": "d840dbae3570a4dc",
+      "contentHash": "d840dbae3570a4dc"
+    },
+    {
+      "tradingSystemId": "AT24-GOLD-TRINITY",
+      "versionId": "AT24-GOLD-TRINITY-v1.00",
+      "evidenceId": "7abe989a6f93133e",
+      "validationId": null,
+      "riskAnalysisId": null,
+      "eventType": "EVIDENCE_VERIFIED",
+      "observedAt": "2026-12-03T20:15:53.056378Z",
+      "recordedAt": "2026-12-03T20:15:53.056378Z",
+      "source": "AT24-M3-Evidence-Verifier-v1.0",
+      "sourceHash": "7abe989a6f93133e",
+      "payload": {
+        "m3Status": "VERIFIED",
+        "warnings": [
+          "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'spreadModel' is null",
+          "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'commissionModel' is null",
+          "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'swapModel' is null",
+          "PROVENANCE_NOT_AVAILABLE (accepted, source doesn't expose it): 'tickDataQuality' is null"
+        ]
+      },
+      "previousEventId": "d840dbae3570a4dc",
+      "previousEventHash": "d840dbae3570a4dc",
+      "rulesetVersion": "none-defined",
+      "methodologyVersion": "M6-methodology-v1",
+      "createdBy": "AT24-M6-History-Engine-v1.0",
+      "historyEventId": "9ebc8524d4b0f057",
+      "contentHash": "9ebc8524d4b0f057"
+    },
+    {
+      "tradingSystemId": "AT24-GOLD-TRINITY",
+      "versionId": "AT24-GOLD-TRINITY-v1.00",
+      "evidenceId": "7abe989a6f93133e",
+      "validationId": "7abe989a6f93133e",
+      "riskAnalysisId": null,
+      "eventType": "VALIDATION_COMPLETED",
+      "observedAt": "2026-12-03T20:15:53.056378Z",
+      "recordedAt": "2026-12-03T20:15:53.056378Z",
+      "source": "AT24-M4-Validation-Engine-v1.0",
+      "sourceHash": "7abe989a6f93133e",
+      "payload": {
+        "overallStatus": "PASS",
+        "recordStatuses": {
+          "SAMPLE_SIZE": "PASS",
+          "OUT_OF_SAMPLE": "PASS",
+          "WALK_FORWARD": "PASS",
+          "TEMPORAL_STABILITY": "PASS",
+          "REGIME_COVERAGE": "INCONCLUSIVE",
+          "PERFORMANCE_DISTRIBUTION": "PASS",
+          "PARAMETER_SENSITIVITY": "INCONCLUSIVE"
+        }
+      },
+      "previousEventId": "9ebc8524d4b0f057",
+      "previousEventHash": "9ebc8524d4b0f057",
+      "rulesetVersion": "none-defined",
+      "methodologyVersion": "M6-methodology-v1",
+      "createdBy": "AT24-M6-History-Engine-v1.0",
+      "historyEventId": "cb3ad3a7f1581f76",
+      "contentHash": "cb3ad3a7f1581f76"
+    },
+    {
+      "tradingSystemId": "AT24-GOLD-TRINITY",
+      "versionId": "AT24-GOLD-TRINITY-v1.00",
+      "evidenceId": "7abe989a6f93133e",
+      "validationId": "7abe989a6f93133e",
+      "riskAnalysisId": "da0819f7f0448c92",
+      "eventType": "RISK_ANALYSIS_COMPLETED",
+      "observedAt": "2026-12-03T20:15:53.056378Z",
+      "recordedAt": "2026-12-03T20:15:53.056378Z",
+      "source": "AT24-M5-Risk-Analysis-Engine-v1.0",
+      "sourceHash": "da0819f7f0448c92",
+      "payload": {
+        "status": "PARTIAL",
+        "dataQuality": {
+          "drawdown": "LIMITED",
+          "lossDistribution": "AVAILABLE",
+          "winDistribution": "AVAILABLE",
+          "expectancy": "AVAILABLE",
+          "lossStreaks": "AVAILABLE",
+          "recovery": "LIMITED",
+          "tailRisk": "AVAILABLE",
+          "concentration": "AVAILABLE",
+          "temporalRisk": "AVAILABLE",
+          "regimeRisk": "UNAVAILABLE",
+          "exposureRisk": "AVAILABLE",
+          "costRisk": "AVAILABLE"
+        }
+      },
+      "previousEventId": "cb3ad3a7f1581f76",
+      "previousEventHash": "cb3ad3a7f1581f76",
+      "rulesetVersion": "none-defined",
+      "methodologyVersion": "M6-methodology-v1",
+      "createdBy": "AT24-M6-History-Engine-v1.0",
+      "historyEventId": "cb303304d57e6fc9",
+      "contentHash": "cb303304d57e6fc9"
+    }
+  ]
+}
