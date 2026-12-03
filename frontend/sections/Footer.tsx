@@ -69,6 +69,7 @@ const RESOURCES: FooterItem[] = [
   { label: "FAQ", href: "/resources/faq" },
   { label: "All Resources", href: "/resources" },
   { label: "Blog", href: "/blog" },
+  { label: "Learn", href: "/learn" },
   { label: "Tutorials", href: "/resources/tutorials" },
   { label: "Release Notes", href: "/resources/release-notes" },
   { label: "Roadmap", href: "/resources/roadmap" },
