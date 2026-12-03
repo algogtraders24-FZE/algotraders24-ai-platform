@@ -8,6 +8,7 @@ import { PROVIDER_INTERVAL } from "@/services/intelligence/hypothesis/hypothesis
 import { normalizeCandles } from "@/lib/chart-engine/candle-normalizer";
 import { planAt } from "@/lib/chart-engine/annotations/plan";
 import { chartSignalService } from "@/services/chart/chart-signal.service";
+import { isChartableSymbol } from "@/services/chart/chart-drawing.service";
 import { sendTelegramToUser } from "@/services/telegram/deliver";
 import { telegramConfig } from "@/services/telegram/config";
 import { prismaTelegramStore } from "@/services/telegram/store";
@@ -61,6 +62,8 @@ export class AutoSignalService {
   private async one(userId: string, symbol: string, now: number): Promise<AutoRunRow["result"]> {
     let candles;
     try {
+      // registers an Exness-only instrument (indices, oil) on a fresh server instance, like the chart candles route does
+      if (!(await isChartableSymbol(symbol))) return "no data";
       const res = await marketData.getTimeSeriesWithProvenance({ symbol, interval: PROVIDER_INTERVAL[AUTO_TIMEFRAME], outputSize: CANDLES });
       candles = closedCandles(normalizeCandles(res.candles).candles, now);
     } catch {

@@ -23,5 +23,11 @@ check("message has symbol, side, levels, score, disclaimer", /US30 H1/.test(msg)
 // the cron paths must be reachable without a session, otherwise Vercel Cron is refused by proxy.ts
 const proxy = readFileSync("proxy.ts", "utf8"), vercel = readFileSync("vercel.json", "utf8");
 for (const p of ["/api/private/signals/cron/auto", "/api/private/signals/cron/resolve"]) check(`cron path exempt and scheduled: ${p}`, proxy.includes(`"${p}"`) && vercel.includes(`"${p}"`));
+// an instrument unknown to the static catalog must be registered before its candles are read (indices were "no data" without it)
+for (const f of ["services/chart/auto-signal.service.ts", "services/chart/chart-signal.service.ts"]) {
+  const src = readFileSync(f, "utf8");
+  const reg = src.indexOf("isChartableSymbol(symbol)"), read = src.indexOf("getTimeSeriesWithProvenance({ symbol, interval");
+  check(`instrument registered before candles: ${f}`, reg >= 0 && read >= 0 && reg < read);
+}
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
