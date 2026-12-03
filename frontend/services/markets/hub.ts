@@ -80,7 +80,37 @@ export interface HubView {
   drivers: Array<{ label: string; rule: string; weight: number }>;
   calibration: { row12: CalibrationRow | null; row24: CalibrationRow | null };
   analyses: Array<{ slug: string; title: string; publishedAt: string }>;
+  /** What this calendar month has done so far, from daily candles (only for the monthly hubs). */
+  month: { label: string; text: string } | null;
   listings: Array<{ slug: string; title: string; price: string | null; platform: string }>;
+}
+
+export interface DailyBar { time: number; open: number; high: number; low: number; close: number }
+
+/**
+ * The month so far from daily candles. Null unless the series reaches back past the 1st (otherwise "opened at" would be wrong) and
+ * its latest candle is recent. Describes what already happened; no outlook.
+ */
+export function monthSoFar(bars: ReadonlyArray<DailyBar>, nowMs: number): HubView["month"] {
+  const now = new Date(nowMs);
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const sorted = [...bars].sort((a, b) => a.time - b.time);
+  const month = sorted.filter((b) => b.time >= start && b.time <= nowMs);
+  if (month.length === 0 || !sorted.some((b) => b.time < start)) return null;
+  const last = month[month.length - 1];
+  if (nowMs - last.time > 5 * 86_400_000) return null;
+  const open = month[0].open;
+  const high = Math.max(...month.map((b) => b.high));
+  const low = Math.min(...month.map((b) => b.low));
+  if (![open, high, low, last.close].every((n) => Number.isFinite(n) && n > 0) || high <= low) return null;
+  const changePct = (last.close / open - 1) * 100;
+  const place = (last.close - low) / (high - low);
+  const where = place >= 2 / 3 ? "in the upper third" : place <= 1 / 3 ? "in the lower third" : "in the middle";
+  const label = now.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return {
+    label,
+    text: `The month opened at ${fmtPrice(open)}. Price has traded between ${fmtPrice(low)} and ${fmtPrice(high)} and is now ${fmtPrice(last.close)}, ${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}% since the open and ${where} of that range.`,
+  };
 }
 
 export interface HubInputs {
@@ -89,6 +119,7 @@ export interface HubInputs {
   events: readonly (RangeEvent & { forecast?: string | null; previous?: string | null })[] | null;
   calibration: readonly CalibrationRow[] | null;
   posts: ReadonlyArray<{ slug: string; title: string; publishedAt: string }> | null;
+  daily?: ReadonlyArray<DailyBar> | null;
   listings: ReadonlyArray<{ slug: string; title: string; pricing: { amount?: number; currency?: string }; platformTag: string }> | null;
 }
 
@@ -154,7 +185,8 @@ export function buildHubView(def: MarketDef, inp: HubInputs, nowMs: number): Hub
     events: upcoming,
     drivers: profile.drivers.map((d) => ({ label: d.label, rule: driverRule(d.label, d.direction), weight: d.weight })),
     calibration: { row12: cal.find((r) => r.horizon === 12) ?? null, row24: cal.find((r) => r.horizon === 24) ?? null },
-    analyses: (inp.posts ?? []).filter((p) => def.blogMatch.test(p.title)).sort((x, y) => y.publishedAt.localeCompare(x.publishedAt)).slice(0, 5),
+    analyses: (inp.posts ?? []).filter((p) => def.blogMatch.test(p.title)).sort((x, y) => y.publishedAt.localeCompare(x.publishedAt)).slice(0, 7),
+    month: inp.daily ? monthSoFar(inp.daily, nowMs) : null,
     listings: (inp.listings ?? []).slice(0, 3).map((l) => ({ slug: l.slug, title: l.title, platform: l.platformTag, price: typeof l.pricing.amount === "number" ? `${l.pricing.currency && l.pricing.currency !== "USD" ? `${l.pricing.currency} ` : "$"}${l.pricing.amount}` : null })),
   };
 }

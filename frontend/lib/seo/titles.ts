@@ -79,6 +79,19 @@ export const PAGE_TEXT = {
 export function marketTitle(name: string): string | { absolute: string } {
   return pageTitle(`${name}: expected range and key levels`);
 }
+/** Hubs whose title carries the current month: people search "<symbol> technical analysis <month>" and one URL keeps collecting it. */
+export const MONTHLY_MARKET_SLUGS: readonly string[] = ["gold"];
+export function monthLabel(now: Date): string {
+  return now.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+export function hubTitle(m: { slug: string; name: string; symbol: string }, now: Date): string | { absolute: string } {
+  if (!MONTHLY_MARKET_SLUGS.includes(m.slug)) return marketTitle(m.name);
+  return pageTitle(`${m.symbol} Technical Analysis ${monthLabel(now)}: ${m.name} Levels`);
+}
+export function hubDescription(m: { slug: string; name: string; symbol: string }, now: Date): string {
+  if (!MONTHLY_MARKET_SLUGS.includes(m.slug)) return marketDescription(m.name);
+  return `${m.symbol} technical analysis, ${monthLabel(now)}: month high and low, key levels, expected 12h and 24h range, macro drivers. No buy or sell calls.`;
+}
 export function marketDescription(name: string): string {
   return `${name} market context: expected 12h and 24h range (self-checked), yesterday's high and low, macro drivers and releases. No buy or sell calls.`;
 }

@@ -20,6 +20,7 @@ import { validateArticle } from "../services/ai/publishing/article-validator.ser
 import type { Article } from "../types/article";
 import type { EconomicEvent } from "../types/economic-calendar";
 import type { MarketAnalysisOutcome } from "../types/market-analysis-orchestration";
+import { BriefQualityError } from "../lib/publishing/brief/quality-gate";
 
 let passed = 0;
 let failed = 0;
@@ -110,29 +111,30 @@ const root = join(__dirname, "..");
 async function main(): Promise<void> {
   console.log("validate-publishing-daily-auto\n");
 
-  await test("weekday plan = gold + that day's forex pair + a crypto pair (3 different reports)", () => {
+  await test("weekday plan = gold + that day's forex pair; Bitcoin joins on Tuesday and Thursday", () => {
     const plan = planDailyReports(WED);
-    assert.deepEqual(plan.map((p) => p.category), ["gold-analysis", "forex-analysis", "crypto-analysis"]);
+    assert.deepEqual(plan.map((p) => p.category), ["gold-analysis", "forex-analysis"]);
     assert.equal(plan[1].symbol, "USDJPY"); // Wednesday
-    assert.equal(new Set(plan.map((p) => p.symbol)).size, 3);
+    for (const day of [TUE, THU]) assert.equal(planDailyReports(day).filter((p) => p.category === "crypto-analysis")[0].symbol, "BTCUSD");
+    assert.ok(!planDailyReports(MON).some((p) => p.category === "crypto-analysis"));
   });
 
-  await test("weekend plan = crypto only (gold/forex markets closed)", () => {
+  await test("Saturday plan = Bitcoin only (gold/forex markets closed)", () => {
     const plan = planDailyReports(SAT);
     assert.deepEqual(plan.map((p) => p.category), ["crypto-analysis"]);
   });
 
-  await test("forex pair and crypto pair rotate across days", () => {
+  await test("forex pairs rotate; crypto is Bitcoin only, three times a week", () => {
     const fx = new Set<string>();
-    const cr = new Set<string>();
+    const cr: string[] = [];
     for (let d = 0; d < 14; d++) {
       for (const p of planDailyReports(new Date(WED.getTime() + d * 86_400_000))) {
         if (p.category === "forex-analysis") fx.add(p.symbol);
-        if (p.category === "crypto-analysis") cr.add(p.symbol);
+        if (p.category === "crypto-analysis") cr.push(p.symbol);
       }
     }
     assert.ok(fx.size >= 3, `forex pairs ${[...fx]}`);
-    assert.equal(cr.size, 4);
+    assert.deepEqual([new Set(cr).size, cr.length], [1, 6]);
   });
 
   await test("titles carry the date, so every day gets a distinct slug", () => {
@@ -158,12 +160,12 @@ async function main(): Promise<void> {
     assert.equal(content.sections.length, 3);
   });
 
-  await test("a normal run creates + publishes all 3 reports", async () => {
+  await test("a normal run creates + publishes every planned report", async () => {
     const { deps, published, created } = makeDeps();
     const out = await new DailyAutoPublisherService(deps).run();
-    assert.deepEqual(out.results.map((r) => r.status), ["published", "published", "published"]);
-    assert.equal(published.length, 3);
-    assert.equal(created.length, 3);
+    assert.deepEqual(out.results.map((r) => r.status), ["published", "published"]);
+    assert.equal(published.length, 2);
+    assert.equal(created.length, 2);
   });
 
   await test("Market Brief 2.0: a brief replaces the report, keeps the dated title; null or a thrown error falls back to the normal report", async () => {
@@ -172,14 +174,14 @@ async function main(): Promise<void> {
     const a = makeDeps({ buildBrief: async (sym: string) => { asked.push(sym); return sym === "XAUUSD" ? brief : null; } });
     const outA = await new DailyAutoPublisherService(a.deps).run();
     assert.ok(asked.includes("XAUUSD"));
-    assert.deepEqual(outA.results.map((r) => r.status), ["published", "published", "published"]);
+    assert.deepEqual(outA.results.map((r) => r.status), ["published", "published"]);
     const gold = a.created.find((c) => c.sections === 1);
     assert.ok(gold && /Analysis - \d/.test(gold.title) && gold.title !== "Headline", "dated report title, not the brief headline");
     assert.equal(a.created.filter((c) => c.sections === 1).length, 1, "null brief falls back for the other symbols");
     const b = makeDeps({ buildBrief: async () => { throw new Error("chart failed"); } });
     const outB = await new DailyAutoPublisherService(b.deps).run();
-    assert.deepEqual(outB.results.map((r) => r.status), ["published", "published", "published"]);
-    assert.equal(b.created.length, 3);
+    assert.deepEqual(outB.results.map((r) => r.status), ["published", "published"]);
+    assert.equal(b.created.length, 2);
   });
 
   await test("Market Brief 2.0 report types: calendar, weekly and fundamental use the brief when present and fall back when it returns null or throws", async () => {
@@ -208,7 +210,7 @@ async function main(): Promise<void> {
     await new DailyAutoPublisherService(makeDeps({}, store).deps).run();
     const second = makeDeps({}, store);
     const out = await new DailyAutoPublisherService(second.deps).run();
-    assert.deepEqual(out.results.map((r) => r.status), ["already-exists", "already-exists", "already-exists"]);
+    assert.deepEqual(out.results.map((r) => r.status), ["already-exists", "already-exists"]);
     assert.equal(second.created.length, 0);
     assert.equal(second.published.length, 0);
   });
@@ -221,8 +223,8 @@ async function main(): Promise<void> {
           : completed(symbol),
     });
     const out = await new DailyAutoPublisherService(deps).run();
-    assert.deepEqual(out.results.map((r) => r.status), ["skipped", "published", "published"]);
-    assert.equal(published.length, 2);
+    assert.deepEqual(out.results.map((r) => r.status), ["skipped", "published"]);
+    assert.equal(published.length, 1);
   });
 
   await test("an AI failure or empty summary is skipped, not published", async () => {
@@ -234,6 +236,19 @@ async function main(): Promise<void> {
     assert.equal(published.length, 0);
   });
 
+  await test("a failed data-quality check is reported as failed and nothing is published for that market, not even the old format", async () => {
+    const { deps, created } = makeDeps({
+      buildBrief: async (symbol) => {
+        if (symbol === "XAUUSD") throw new BriefQualityError("XAUUSD: the latest hourly candle is 30 hours old");
+        return null;
+      },
+    });
+    const out = await new DailyAutoPublisherService(deps).run();
+    assert.deepEqual(out.results.map((r) => r.status), ["failed", "published"]);
+    assert.match(out.results[0].reason ?? "", /quality check: XAUUSD: the latest hourly candle is 30 hours old/);
+    assert.ok(!created.some((c) => c.title.startsWith("Gold")));
+  });
+
   await test("one report throwing does not stop the rest; it is reported as failed", async () => {
     let n = 0;
     const { deps } = makeDeps({
@@ -243,7 +258,7 @@ async function main(): Promise<void> {
       },
     });
     const out = await new DailyAutoPublisherService(deps).run();
-    assert.deepEqual(out.results.map((r) => r.status), ["failed", "published", "published"]);
+    assert.deepEqual(out.results.map((r) => r.status), ["failed", "published"]);
     assert.match(out.results[0].reason ?? "", /exploded/);
   });
 
@@ -258,23 +273,23 @@ async function main(): Promise<void> {
   });
 
   await test("Mon adds the calendar preview, Tue/Thu add a fundamental report, Sun adds the weekly review (max 4 a day)", () => {
-    assert.deepEqual(planDailyReports(MON).map((p) => p.kind ?? "analysis"), ["analysis", "analysis", "analysis", "calendar"]);
+    assert.deepEqual(planDailyReports(MON).map((p) => p.kind ?? "analysis"), ["analysis", "analysis", "calendar"]);
     const tue = planDailyReports(TUE);
     assert.equal(tue[3].kind, "fundamental");
     assert.equal(tue[3].symbol, "XAUUSD");
     assert.equal(planDailyReports(THU)[3].symbol, "EURUSD");
-    assert.deepEqual(planDailyReports(SUN).map((p) => p.kind ?? "analysis"), ["analysis", "weekly"]);
+    assert.deepEqual(planDailyReports(SUN).map((p) => p.kind ?? "analysis"), ["weekly"]);
     for (let d = 0; d < 14; d++) assert.ok(planDailyReports(new Date(WED.getTime() + d * 86_400_000)).length <= 4);
   });
 
   await test("titles per kind are distinct and dated", () => {
-    assert.equal(reportTitle(planDailyReports(MON)[3], MON), "Economic Calendar Preview - Week of 19 Oct 2026");
-    assert.equal(reportTitle(planDailyReports(SUN)[1], SUN), "Weekly Market Review - Week Ending 18 Oct 2026");
+    assert.equal(reportTitle(planDailyReports(MON)[2], MON), "Economic Calendar Preview - Week of 19 Oct 2026");
+    assert.equal(reportTitle(planDailyReports(SUN)[0], SUN), "Weekly Market Review - Week Ending 18 Oct 2026");
     assert.equal(reportTitle(planDailyReports(TUE)[3], TUE), "Gold (XAU/USD) Fundamental Analysis - 20 Oct 2026");
   });
 
   await test("calendar preview: only high-impact events, deterministic fields, passes validateArticle", () => {
-    const spec = planDailyReports(MON)[3];
+    const spec = planDailyReports(MON)[2];
     const c = buildCalendarContent(spec, MON, CAL)!;
     assert.ok(c);
     const text = c.sections.map((x) => x.body).join("\n");
@@ -285,11 +300,11 @@ async function main(): Promise<void> {
   });
 
   await test("calendar preview is skipped (not faked) with fewer than 3 high-impact events", () => {
-    assert.equal(buildCalendarContent(planDailyReports(MON)[3], MON, [ev(1, "high"), ev(2, "low")]), null);
+    assert.equal(buildCalendarContent(planDailyReports(MON)[2], MON, [ev(1, "high"), ev(2, "low")]), null);
   });
 
   await test("weekly review needs >= 2 analysed assets, adds a risk section, passes validateArticle", () => {
-    const spec = planDailyReports(SUN)[1];
+    const spec = planDailyReports(SUN)[0];
     const parts = [
       { label: "Gold (XAU/USD)", outcome: completed("XAUUSD") as never },
       { label: "EUR/USD", outcome: completed("EURUSD") as never },
@@ -301,16 +316,16 @@ async function main(): Promise<void> {
     assert.equal(buildWeeklyContent(spec, SUN, parts.slice(0, 1)), null);
   });
 
-  await test("Monday run publishes 4 reports incl. the calendar preview with no AI call for it", async () => {
+  await test("Monday run publishes 3 reports incl. the calendar preview with no AI call for it", async () => {
     const asked: string[] = [];
     const { deps, published } = makeDeps({
       now: () => MON,
       analyze: async (symbol, q) => (asked.push(symbol), completed(symbol)),
     });
     const out = await new DailyAutoPublisherService(deps).run();
-    assert.equal(out.results.length, 4);
+    assert.equal(out.results.length, 3);
     assert.ok(out.results.every((r) => r.status === "published"), JSON.stringify(out.results));
-    assert.equal(published.length, 4);
+    assert.equal(published.length, 3);
     assert.ok(!asked.includes("CALENDAR"));
   });
 

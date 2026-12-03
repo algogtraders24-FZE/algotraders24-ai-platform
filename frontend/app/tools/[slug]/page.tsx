@@ -8,6 +8,7 @@ import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import { DrawdownRecoveryCalculator, PipValueCalculator, PositionSizeCalculator, RiskRewardCalculator } from "@/components/tools/Calculators";
 import { TOOL_PAGES, getToolPage } from "@/lib/tools/pages";
+import { pageTitle } from "@/lib/seo/titles";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://algotraders24.ai";
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const t = getToolPage((await params).slug);
   if (!t) return {};
   return {
-    title: t.title,
+    title: pageTitle(t.title),
     description: t.description,
     alternates: { canonical: `/tools/${t.slug}` },
     openGraph: { title: t.title, description: t.description, url: `/tools/${t.slug}`, type: "website" },

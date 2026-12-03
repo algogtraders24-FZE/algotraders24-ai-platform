@@ -12,7 +12,7 @@ import { marketBySlug } from "@/services/markets/hub";
 import { getMarketHub } from "@/services/markets/production";
 import { breadcrumbJsonLd, jsonLdString } from "@/lib/seo/seo";
 import { MIN_SAMPLE, TARGET_COVERAGE, type CalibrationRow } from "@/services/calibration/forecast";
-import { marketDescription, marketTitle } from "@/lib/seo/titles";
+import { MONTHLY_MARKET_SLUGS, hubDescription, hubTitle, monthLabel } from "@/lib/seo/titles";
 
 export const dynamic = "force-dynamic";
 
@@ -20,14 +20,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const def = marketBySlug(slug);
   if (!def) return { title: "Market not found", robots: { index: false, follow: false } };
-  const title = marketTitle(def.name);
-  const description = marketDescription(def.name);
+  const now = new Date();
+  const title = hubTitle(def, now);
+  const description = hubDescription(def, now);
   return {
     title,
     description,
     alternates: { canonical: `/markets/${def.slug}` },
-    openGraph: { title, description, type: "website", url: `/markets/${def.slug}`, images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${def.longName} market context` }] },
-    twitter: { card: "summary_large_image", title, description, images: ["/og-image.png"] },
+    openGraph: { title: typeof title === "string" ? title : title.absolute, description, type: "website", url: `/markets/${def.slug}`, images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${def.longName} market context` }] },
+    twitter: { card: "summary_large_image", title: typeof title === "string" ? title : title.absolute, description, images: ["/og-image.png"] },
   };
 }
 
@@ -57,7 +58,11 @@ export default async function MarketHubPage({ params }: { params: Promise<{ slug
         dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Markets", path: "/markets" }, { name: def.longName, path: `/markets/${def.slug}` }])) }}
       />
       <Navbar />
-      <PageHero eyebrow="Live market context" title={`${def.longName}: range, levels and drivers`} subtitle="Measured, self-checked, and never a buy or sell call." />
+      <PageHero
+        eyebrow="Live market context"
+        title={MONTHLY_MARKET_SLUGS.includes(def.slug) ? `${def.name} (${def.symbol}) technical analysis, ${monthLabel(new Date(v.generatedAt))}` : `${def.longName}: range, levels and drivers`}
+        subtitle="Measured, self-checked, and never a buy or sell call."
+      />
       <section className="px-6 pb-16 pt-4">
         <div className="mx-auto max-w-4xl space-y-6">
           <p className="text-sm text-text-3">Data as of {asOf} UTC (refreshed about every 10 minutes). {def.symbol}.</p>
@@ -84,6 +89,13 @@ export default async function MarketHubPage({ params }: { params: Promise<{ slug
               )}
             </div>
           </div>
+
+          {v.month && (
+            <div className="rounded-panel border border-border bg-ink-2 p-6">
+              <h2 className="text-lg font-semibold text-text">{v.month.label} so far</h2>
+              <p className="mt-2 leading-7 text-text-2">{v.month.text}</p>
+            </div>
+          )}
 
           {(v.levels || v.structure) && (
             <div className="rounded-panel border border-border bg-ink-2 p-6">

@@ -106,7 +106,11 @@ export function buildBriefSections(f: BriefFacts, opts: BriefBuildOptions = {}):
   if (f.resistance) lv.push(`resistance ${P(f.resistance.price)} (touched ${f.resistance.touches} times, ${Q(f.resistance.distanceAtr, 1)} ATR away)`);
   if (f.support) lv.push(`support ${P(f.support.price)} (touched ${f.support.touches} times, ${Q(f.support.distanceAtr, 1)} ATR away)`);
   if (lv.length) tech.push(`Nearest levels: ${lv.join("; ")}. ATR is the usual size of a one-hour move.`);
-  if (f.prevDayHigh !== null && f.prevDayLow !== null) tech.push(`Yesterday's range: high ${P(f.prevDayHigh)}, low ${P(f.prevDayLow)}.`);
+  // A side with no mapped level is said plainly, with the last session's extreme as the reference when it lies on that side.
+  const day = f.prevDayName ?? "Yesterday";
+  if (!f.support) tech.push(`No mapped support below price in this edition.${f.prevDayLow !== null && f.prevDayLow < f.price ? ` The nearest reference is the low of the last session, ${P(f.prevDayLow)}.` : ""}`);
+  if (!f.resistance) tech.push(`No mapped resistance above price in this edition.${f.prevDayHigh !== null && f.prevDayHigh > f.price ? ` The nearest reference is the high of the last session, ${P(f.prevDayHigh)}.` : ""}`);
+  if (f.prevDayHigh !== null && f.prevDayLow !== null) tech.push(`${day}'s range: high ${P(f.prevDayHigh)}, low ${P(f.prevDayLow)}.`);
   const zl = (z: NonNullable<BriefFacts["zoneAbove"]>) => `${z.kind === "fvg" ? "fair value gap" : z.kind === "orderBlock" ? (z.bias === "bullish" ? "demand block" : "supply block") : "breaker block"} ${P(z.low)} to ${P(z.high)}`;
   const zs: string[] = [];
   if (f.zoneAbove) zs.push(`above price: ${zl(f.zoneAbove)}`);
