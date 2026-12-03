@@ -4,6 +4,7 @@
 // commission). The record that tells us whether the signal rule is doing what it should; nothing here is a forecast.
 import { useEffect, useState } from "react";
 import { SummaryLine } from "@/components/chart-engine/SignalLog";
+import AutoSignalsPanel from "@/components/admin/AutoSignalsPanel";
 import type { SignalSummary } from "@/lib/chart-engine/signals/stats";
 
 interface SignalView { id: string; symbol: string; timeframe: string; dir: string; entryType: string; entry: number; stop: number; target: number; rr: number; score: number; scoreMax: number; status: string; resultR: number | null; createdAt: string }
@@ -30,6 +31,7 @@ export default function AdminSignalsPage() {
         <h2 className="text-xl font-semibold text-text">Signal record</h2>
         <p className="mt-1 text-sm text-text-2">Every trade plan the Pro Chart generated, followed on the candles that came after it. Measured before spread and commission.</p>
       </div>
+      <AutoSignalsPanel />
       {error && <p className="text-sm text-text-3">{error}</p>}
       {!data && !error && <p className="text-sm text-text-3">Reading the record and following open signals…</p>}
       {data && (

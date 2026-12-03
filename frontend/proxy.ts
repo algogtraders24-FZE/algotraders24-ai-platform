@@ -108,6 +108,9 @@ const CRON_SECRET_EXEMPT_PATHS = new Set([
   "/api/private/market-alerts/cron/run",
   // Algo Contracts daily sweep (rewards). Valid cron secret only; not yet in vercel.json.
   "/api/private/rewards/cron/sweep",
+  // Pro Chart signals: follow open signals (every 30 minutes) and the admin auto signals (every 15 minutes). Valid cron secret only.
+  "/api/private/signals/cron/resolve",
+  "/api/private/signals/cron/auto",
 ]);
 
 export async function proxy(request: NextRequest) {
