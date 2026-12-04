@@ -111,9 +111,19 @@ interface ClaudeResponseBody {
   usage?: {
     input_tokens?: number;
     output_tokens?: number;
+    cache_read_input_tokens?: number;
+    cache_creation_input_tokens?: number;
     server_tool_use?: { web_search_requests?: number };
   };
   error?: { type?: string; message?: string };
+}
+
+/** Prompt caching: the system prompt is the same on every request (only the
+ *  user turn changes), so mark it as a cache breakpoint. Repeat requests within
+ *  5 minutes read it (and the tool list before it) at ~10% of the input price.
+ *  Prefixes under the model's minimum just don't cache - no error. */
+function cachedSystem(system: string): unknown[] {
+  return [{ type: "text", text: system, cache_control: { type: "ephemeral" } }];
 }
 
 type WireMessage = { role: "user" | "assistant"; content: string | unknown[] };
@@ -161,7 +171,7 @@ export class ClaudeProvider implements AIProvider {
             model: req.model ?? this.model,
             max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
             stream: true,
-            ...(system ? { system } : {}),
+            ...(system ? { system: cachedSystem(system) } : {}),
             messages,
           }),
           signal: controller.signal,
@@ -219,8 +229,11 @@ export class ClaudeProvider implements AIProvider {
       model: req.model ?? this.model,
       max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
       ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
-      ...(system ? { system } : {}),
+      ...(system ? { system: cachedSystem(system) } : {}),
       ...(wantsTools ? { tools: anthropicTools } : {}),
+      // Web-search turns can loop (pause_turn) and resend the whole growing
+      // conversation; automatic caching lets each continuation read it back.
+      ...(wantsTools ? { cache_control: { type: "ephemeral" } } : {}),
     };
 
     const convo: WireMessage[] = [...messages];
@@ -284,7 +297,12 @@ export class ClaudeProvider implements AIProvider {
       provider: this.name,
       latencyMs: Date.now() - started,
       usage: body.usage
-        ? { promptTokens: body.usage.input_tokens ?? 0, completionTokens: body.usage.output_tokens ?? 0 }
+        ? {
+            promptTokens: body.usage.input_tokens ?? 0,
+            completionTokens: body.usage.output_tokens ?? 0,
+            cacheReadTokens: body.usage.cache_read_input_tokens ?? 0,
+            cacheWriteTokens: body.usage.cache_creation_input_tokens ?? 0,
+          }
         : undefined,
       stopReason: body.stop_reason,
       truncated,

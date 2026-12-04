@@ -675,7 +675,7 @@ async function claudeProviderTests(): Promise<void> {
       };
       const provider = new ClaudeProvider({ fetchImpl });
       await provider.complete({ messages: [{ role: "system", content: "be concise" }, { role: "user", content: "hi" }] });
-      assert.equal(capturedBody!.system, "be concise");
+      assert.deepEqual(capturedBody!.system, [{ type: "text", text: "be concise", cache_control: { type: "ephemeral" } }]);
       const messages = capturedBody!.messages as { role: string }[];
       assert.ok(messages.every((m) => m.role !== "system"));
     }));
@@ -687,7 +687,7 @@ async function claudeProviderTests(): Promise<void> {
       const result = await provider.complete({ messages: [{ role: "user", content: "hi" }] });
       assert.equal(result.content, "EURUSD is discussed here.");
       assert.equal(result.provider, "claude");
-      assert.deepEqual(result.usage, { promptTokens: 10, completionTokens: 5 });
+      assert.deepEqual(result.usage, { promptTokens: 10, completionTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 });
     }));
 
   await test("ClaudeProvider 4: HTTP 401 maps to kind 'auth'", () =>
