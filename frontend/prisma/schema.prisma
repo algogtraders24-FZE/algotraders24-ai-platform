@@ -3943,6 +3943,42 @@ model FlowZoneAlertSub {
   @@map("flow_zone_alert_subs")
 }
 
+/// Crypto Flow volume signals: every H1 / H4 signal (rules in services/crypto-flow/volume-signals.ts) recorded when its bar closes,
+/// then scored against the bars that really followed: return in the signal's direction at the timeframe's three horizons
+/// (H1: 4 h / 24 h / 72 h, H4: 24 h / 3 d / 7 d), percent. Additive.
+model FlowVolumeSignal {
+  id          String    @id @default(cuid())
+  symbol      String
+  /// 1h | 4h
+  timeframe   String
+  /// spike | breakout | cvd_div | absorb
+  kind        String
+  /// 1 long, -1 short
+  dir         Int
+  /// Open time of the signal bar; the entry price is its close.
+  barTime     DateTime
+  createdAt   DateTime  @default(now())
+  price       Float
+  /// Bar volume / median volume of the baseline window.
+  relVolume   Float
+  /// (buy - sell aggressor volume) / volume of the signal bar.
+  deltaShare  Float
+  /// Median bar range of the baseline window (percent of price) at the signal.
+  xRangePct   Float
+  /// open | done
+  status      String    @default("open")
+  /// Returns at the timeframe's first, second and third horizon.
+  ret1Pct     Float?
+  ret2Pct     Float?
+  ret3Pct     Float?
+  evaluatedAt DateTime?
+
+  @@unique([symbol, timeframe, kind, barTime])
+  @@index([status, barTime])
+  @@index([barTime])
+  @@map("flow_volume_signals")
+}
+
 /// Swing Lab forward scoreboard: one daily snapshot per market of the weekly/daily/4-hour trend alignment, scored 5 days later against the
 /// 4-hour close that really followed (continuation in the direction of the alignment, in daily ATR units). Additive.
 model SwingLabObservation {

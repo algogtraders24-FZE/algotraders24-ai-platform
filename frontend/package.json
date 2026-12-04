@@ -13,7 +13,7 @@
     "validate:brief-render": "tsx scripts/validate-brief-render.ts",
     "validate:market-brief": "tsx scripts/validate-market-brief.ts",
     "validate:swing-lab": "tsx scripts/validate-swing-lab.ts && tsx scripts/validate-swing-lab-scoreboard.ts && tsx scripts/validate-signal-engine.ts",
-    "validate:crypto-flow": "tsx scripts/validate-crypto-flow.ts && tsx scripts/validate-crypto-flow-zones.ts && tsx scripts/validate-crypto-flow-scoreboard.ts && tsx scripts/validate-crypto-flow-derivatives.ts",
+    "validate:crypto-flow": "tsx scripts/validate-crypto-flow.ts && tsx scripts/validate-crypto-flow-zones.ts && tsx scripts/validate-crypto-flow-scoreboard.ts && tsx scripts/validate-crypto-flow-derivatives.ts && tsx scripts/validate-crypto-flow-volume-signals.ts",
     "validate:context": "tsx scripts/validate-context-manager.ts",
     "validate:mcp-facade": "tsx scripts/validate-mcp-facade.ts",
     "validate:mcp-server": "tsx scripts/validate-mcp-server.ts",
