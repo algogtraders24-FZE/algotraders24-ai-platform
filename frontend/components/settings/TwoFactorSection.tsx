@@ -9,8 +9,14 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Alert from "@/components/ui/Alert";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { normalizeTotp } from "@/lib/auth/mfa";
+
+// Dashboard speed: the Supabase browser client is the single largest library on the Settings page (about half of its
+// JavaScript) and only this section needs it. Loading it on first use lets the rest of Settings show and respond first.
+async function browserSupabase() {
+  const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+  return createSupabaseBrowserClient();
+}
 
 interface Enrolling { factorId: string; qr: string; secret: string }
 
@@ -24,7 +30,7 @@ export default function TwoFactorSection() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const supabase = createSupabaseBrowserClient();
+    const supabase = await browserSupabase();
     const { data } = await supabase.auth.mfa.listFactors();
     setActiveId(data?.totp?.[0]?.id ?? null);
     setLoaded(true);
@@ -35,7 +41,7 @@ export default function TwoFactorSection() {
     setBusy(true);
     setError(null);
     setNotice(null);
-    const supabase = createSupabaseBrowserClient();
+    const supabase = await browserSupabase();
     // A half-finished earlier attempt would block a new one with the same name; remove it first.
     const { data: all } = await supabase.auth.mfa.listFactors();
     for (const f of all?.all ?? []) if (f.factor_type === "totp" && f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
@@ -58,7 +64,7 @@ export default function TwoFactorSection() {
     }
     setBusy(true);
     setError(null);
-    const supabase = createSupabaseBrowserClient();
+    const supabase = await browserSupabase();
     const challenge = await supabase.auth.mfa.challenge({ factorId: enrolling.factorId });
     if (challenge.error) {
       setError("Could not check the code. Please try again.");
@@ -78,7 +84,7 @@ export default function TwoFactorSection() {
   }
 
   async function cancelEnroll() {
-    if (enrolling) await createSupabaseBrowserClient().auth.mfa.unenroll({ factorId: enrolling.factorId });
+    if (enrolling) await (await browserSupabase()).auth.mfa.unenroll({ factorId: enrolling.factorId });
     setEnrolling(null);
   }
 
@@ -86,7 +92,7 @@ export default function TwoFactorSection() {
     if (!activeId || !window.confirm("Turn off two-factor authentication? Your account will be protected by the password only.")) return;
     setBusy(true);
     setError(null);
-    const { error: err } = await createSupabaseBrowserClient().auth.mfa.unenroll({ factorId: activeId });
+    const { error: err } = await (await browserSupabase()).auth.mfa.unenroll({ factorId: activeId });
     if (err) setError("Could not turn it off. Sign out, sign in again with your code, then try once more.");
     else {
       setNotice("Two-factor authentication is off.");
