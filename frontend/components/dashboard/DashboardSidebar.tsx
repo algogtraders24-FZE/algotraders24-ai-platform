@@ -50,13 +50,16 @@ export default function DashboardSidebar() {
     <aside
       data-collapsed={collapsed || undefined}
       className={[
-        "sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto border-r border-border bg-ink-2 md:flex",
+        "sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border bg-ink-2 md:flex",
         ready ? "transition-[width] duration-200 ease-out" : "",
         collapsed ? "w-[var(--sidebar-w-collapsed)] px-2 py-3" : "w-[var(--sidebar-w)] px-3 py-4",
       ].join(" ")}
     >
       <Link href="/" aria-label="Algotraders24 AI home" className={collapsed ? "flex justify-center py-2" : "block px-2 py-2"}>
-        <BrandLogo variant={collapsed ? "icon" : "full"} size="sm" withDescriptor={false} />
+        {/* 15px, not the sm default text-lg: the full wordmark at text-lg is
+            wider than the expanded rail, which clipped "AI" and put a
+            horizontal scrollbar under the whole sidebar. */}
+        <BrandLogo variant={collapsed ? "icon" : "full"} size="sm" withDescriptor={false} className={collapsed ? "" : "gap-2 [&>span]:!text-[15px]"} />
       </Link>
 
       <nav className={collapsed ? "mt-3 flex-1 space-y-2" : "mt-3 flex-1 space-y-5"}>

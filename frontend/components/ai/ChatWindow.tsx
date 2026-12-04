@@ -46,10 +46,15 @@ const DEFAULT_EMPTY_STATE = {
 };
 
 export default function ChatWindow({ messages, thinking, error, streamingId, onCopy, onRetry, stage, showElapsed, emptyState }: Props) {
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Scroll only this message list to its bottom. scrollIntoView() also
+  // scrolls every ancestor, including overflow-hidden ones: on the AI
+  // Assistant page it slid the whole chat shell sideways and hid the
+  // conversation list under the dashboard sidebar.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages, thinking]);
 
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id ?? null;
@@ -70,7 +75,7 @@ export default function ChatWindow({ messages, thinking, error, streamingId, onC
   }
 
   return (
-    <div className="flex-1 space-y-4 overflow-y-auto p-4">
+    <div ref={scrollRef} className="min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
       {messages.map((m) => (
         <MessageBubble
           key={m.id}
@@ -88,7 +93,6 @@ export default function ChatWindow({ messages, thinking, error, streamingId, onC
         />
       )}
       {error && <p className="text-center text-xs text-danger">{error}</p>}
-      <div ref={endRef} />
     </div>
   );
 }
