@@ -13,6 +13,7 @@
 // page and /quant-lite/upgrade are now the two places that boundary is
 // stated, worded consistently with each other.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -22,12 +23,12 @@ import Badge from "@/components/ui/Badge";
 import ExecutionAssumptionsPanel from "@/components/quant-lite/ExecutionAssumptionsPanel";
 import { SessionService } from "@/services/auth/SessionService";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Quant Lite",
   description:
     "Build and backtest trading strategies with transparent execution assumptions. Free, deterministic, and honest about what it does and does not model.",
   alternates: { canonical: "/quant-lite" },
-};
+});
 
 const HOW_IT_WORKS = [
   { step: 1, title: "Build Strategy", description: "Pick indicators, set BUY/SELL conditions, and define stop-loss/take-profit rules." },

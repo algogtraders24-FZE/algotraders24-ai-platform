@@ -3,17 +3,18 @@
 // what the code does (services/publishing/daily-auto-publisher.service.ts and
 // the Market Intelligence pipeline) - no claim of human authorship or review.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Methodology",
   description:
     "How Algotraders24 AI produces its market reports: live data, a deterministic evidence pipeline, plain-language restatement by AI, and clear limits.",
   alternates: { canonical: "/methodology" },
-};
+});
 
 const STEPS = [
   {

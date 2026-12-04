@@ -16,7 +16,8 @@ import { identityRequired } from "@/lib/marketplace/identity";
 import IdentityVerifyPanel from "./IdentityVerifyPanel";
 
 export const metadata = {
-  title: "Submit a Trading System | AT24 Marketplace",
+  title: "Submit a Trading System - Marketplace",
+  robots: { index: false, follow: false },
 };
 
 export default async function SellPage() {

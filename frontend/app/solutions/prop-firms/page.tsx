@@ -2,6 +2,7 @@
 // Services for prop firms (B2B). The page lists only what is real today and labels the rest honestly (lib/content/prop-firms.ts).
 // No firm names or logos, no promise about trader results, no pricing: the first step is a pilot request by email.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
@@ -10,12 +11,12 @@ import Badge, { type BadgeTone } from "@/components/ui/Badge";
 import { CONTACT_EMAIL } from "@/lib/company";
 import { NOT_WHAT_WE_DO, PILOT_QUESTIONS, PILOT_STEPS, SERVICE_GROUPS, STATUS_LABEL, type ServiceStatus } from "@/lib/content/prop-firms";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "For Prop Firms",
   description:
     "Evidence and analytics services that sit next to a prop firm's stack: rule monitoring, consistency checks, applicant and EA screening, risk reports and a risk-context feed.",
   alternates: { canonical: "/solutions/prop-firms" },
-};
+});
 
 const TONE: Record<ServiceStatus, BadgeTone> = { available: "success", pilot: "gold", coming: "neutral" };
 

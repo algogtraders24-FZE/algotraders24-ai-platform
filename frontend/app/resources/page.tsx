@@ -4,6 +4,7 @@
 // Release Notes, Research, Market Insights, Blog) now has real pages and is
 // listed in LIVE below (Roadmap included).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import { HelpCircle, BookOpen, FileText, Map, ScrollText, GraduationCap, Newspaper, BarChart3 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -12,11 +13,11 @@ import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Resources",
   description: PAGE_TEXT.resources.description,
   alternates: { canonical: "/resources" },
-};
+});
 
 const LIVE: { title: string; description: string; href: string; icon: LucideIcon }[] = [
   { title: "FAQ", description: "Questions, answered plainly — no hedging.", href: "/resources/faq", icon: HelpCircle },

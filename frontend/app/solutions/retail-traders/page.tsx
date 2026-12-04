@@ -4,17 +4,18 @@
 // no fabricated stats or testimonials - only real, already-published
 // properties of the platform, reframed for who reads this page.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "For Retail Traders",
   description: "Explainable decision support instead of a black-box signal — start free.",
   alternates: { canonical: "/solutions/retail-traders" },
-};
+});
 
 const POINTS = [
   { label: "No more disconnected tools", detail: "A chart, a news feed, and a chatbot that don't talk to each other — replaced by one shared evidence layer across every module." },

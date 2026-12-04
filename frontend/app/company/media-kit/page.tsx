@@ -3,17 +3,18 @@
 // site (company line, address, product list, contact channels). No user numbers, revenue, funding or customer logos -
 // we do not claim any we cannot show.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import Card from "@/components/ui/Card";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Media Kit",
   description: "Facts, a short description, product list and contact details for writing about Algotraders24 AI.",
   alternates: { canonical: "/company/media-kit" },
-};
+});
 
 const SHORT = "Algotraders24 AI is an AI trading intelligence platform. It explains markets in plain language from verifiable evidence, lets traders backtest their own ideas, and runs a marketplace for trading software where every listing states how much evidence stands behind it.";
 

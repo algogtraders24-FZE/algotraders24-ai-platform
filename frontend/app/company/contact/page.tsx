@@ -5,6 +5,7 @@
 // infrastructure needed - each link opens the real, existing channel
 // directly.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import { MessageCircle, Send, Mail } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -13,11 +14,11 @@ import { SOCIAL_PROFILES } from "@/config/social";
 import SocialIcon from "@/components/brand/SocialIcon";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Contact",
   description: PAGE_TEXT.contact.description,
   alternates: { canonical: "/company/contact" },
-};
+});
 
 const CHANNELS = [
   {

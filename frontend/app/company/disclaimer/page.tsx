@@ -6,17 +6,18 @@
 // Policy/Terms/Cookie Policy pages, which remain withheld until real legal
 // text exists (see /company for that note).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import { AI_DISCLAIMER_TEXT } from "@/lib/ai/disclaimer";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Disclaimer",
   description: PAGE_TEXT.disclaimer.description,
   alternates: { canonical: "/company/disclaimer" },
-};
+});
 
 export default function DisclaimerPage() {
   return (

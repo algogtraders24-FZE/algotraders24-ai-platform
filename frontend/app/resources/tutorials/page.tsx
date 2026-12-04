@@ -2,6 +2,7 @@
 // Step-by-step how-tos. Every step is taken from how the feature really works today (the same facts as the public
 // support knowledge base and the product pages); nothing here promises a result. Links to dashboard pages sign you in first.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -14,11 +15,11 @@ import { PAGE_TEXT } from "@/lib/seo/titles";
 const YOUTUBE_CHANNEL = SOCIAL_PROFILES.find((p) => p.id === "youtube")?.href ?? "https://www.youtube.com/@algotraders-24";
 const BEGINNER_PLAYLIST_ID = "PLfKapoY0lGOA";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Tutorials",
   description: PAGE_TEXT.tutorials.description,
   alternates: { canonical: "/resources/tutorials" },
-};
+});
 
 interface Tutorial {
   id: string;

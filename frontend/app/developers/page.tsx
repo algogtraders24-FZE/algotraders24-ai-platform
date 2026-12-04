@@ -2,6 +2,7 @@
 // Developers: what is actually available to build on today - the read-only MCP server and one public JSON endpoint - with working examples
 // instead of an SDK. Facts come from lib/content/developers.ts, which scripts/validate-developers-docs.ts checks against the real code.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -22,12 +23,12 @@ import {
   SECURITY_NOTES,
 } from "@/lib/content/developers";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Developers",
   description:
     "Build on Algotraders24 AI: a read-only MCP server for AI tools (market context, calendar, risk maths, backtests) and a public JSON endpoint for Live Results. Examples included.",
   alternates: { canonical: "/developers" },
-};
+});
 
 function Code({ children }: { children: string }) {
   return (

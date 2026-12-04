@@ -3,6 +3,7 @@
 // Every number below is from that document; if the research is re-run, update both. We publish the negative
 // results too - that is the point of the page.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -10,11 +11,11 @@ import PageHero from "@/components/marketing/PageHero";
 import Card from "@/components/ui/Card";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Research",
   description: PAGE_TEXT.research.description,
   alternates: { canonical: "/resources/research" },
-};
+});
 
 const STUDIES = [
   {

@@ -3,6 +3,7 @@
 // proof a buyer can check (calibration, methodology, research that includes failures). No client names, no pricing, no return claims.
 // Content lives in lib/content/hedge-funds.ts.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -19,12 +20,12 @@ import {
   FUND_PILOT_STEPS,
 } from "@/lib/content/hedge-funds";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "For Funds and Allocators",
   description:
     "Auditable evidence tools for fund analysts' AI workflows, event-aware volatility ranges and a track-record screening aid for allocators. Not alpha, not signals. Pilot basis.",
   alternates: { canonical: "/solutions/hedge-funds" },
-};
+});
 
 const TONE: Record<ServiceStatus, BadgeTone> = { available: "success", pilot: "gold", coming: "neutral" };
 

@@ -3,6 +3,7 @@
 // promise: no calendar dates, and later phases depend on earlier results and on regulation. Phase 1 lists only what is live
 // today (checked against the product); Phase 3's "Prop Mode" is real (components/live-results/PropGauges.tsx).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -10,11 +11,11 @@ import PageHero from "@/components/marketing/PageHero";
 import Card from "@/components/ui/Card";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Roadmap",
   description: PAGE_TEXT.roadmap.description,
   alternates: { canonical: "/resources/roadmap" },
-};
+});
 
 interface Phase {
   label: string;

@@ -10,6 +10,7 @@
 // screenshot is added here instead - it's a better fit next to the Assistant
 // pitch than paired with the Market Intelligence shot on /platform/workspace.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
@@ -17,11 +18,11 @@ import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import PlatformCTA from "@/components/marketing/PlatformCTA";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "AI Assistant",
   description: "A conversational interface grounded in real evidence, not a generic chatbot — every answer traces to what's actually indexed.",
   alternates: { canonical: "/platform/assistant" },
-};
+});
 
 export default function AssistantPlatformPage() {
   return (

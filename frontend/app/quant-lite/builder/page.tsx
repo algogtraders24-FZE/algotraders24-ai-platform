@@ -2,14 +2,16 @@
 // Sprint Q0.8 - Strategy Builder (Screen 2). Server wrapper (Navbar/Footer,
 // matching app/pricing's pattern) around the interactive client form.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import StrategyBuilderForm from "./StrategyBuilderForm";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Strategy Builder - Quant Lite",
+  description: "Build a rule-based trading strategy without code: pick indicators, set buy and sell conditions, stop-loss and take-profit, then backtest it free.",
   alternates: { canonical: "/quant-lite/builder" },
-};
+});
 
 export default function StrategyBuilderPage() {
   return (

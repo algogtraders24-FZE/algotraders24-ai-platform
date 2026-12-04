@@ -2,17 +2,18 @@
 // Brand Assets: the official logo files (already served from /public/brand), the four official colours and the usage rules
 // from the brand package README. Colours are the real tokens in app/globals.css. Nothing here is a new design.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import Card from "@/components/ui/Card";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Brand Assets",
   description: "Official Algotraders24 AI logos, colours and usage rules, for partners, press and anyone who needs to show our brand correctly.",
   alternates: { canonical: "/company/brand-assets" },
-};
+});
 
 const LOGOS = [
   { name: "Full logo (mark + name)", file: "/brand/algotraders24-lockup.svg", format: "SVG", note: "Preferred wherever it fits." },
