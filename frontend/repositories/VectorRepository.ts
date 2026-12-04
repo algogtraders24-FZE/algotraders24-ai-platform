@@ -161,9 +161,14 @@ export class PrismaVectorRepository implements IVectorRepository {
 
     if (!scoped) {
       // ── Pre-K1 path — UNCHANGED (K1_DECISION A-13 backward compat). ──
+      // The parent document's deletedAt too: the delete route
+      // (app/api/private/knowledge/[knowledgeId]) soft-deletes only the
+      // Knowledge row, so without this its chunks kept being retrieved and a
+      // deleted document still showed up as a source in AI Assistant answers.
       const conditions: string[] = [
         `"deletedAt" IS NULL`,
         `"embedding" IS NOT NULL`,
+        `NOT EXISTS (SELECT 1 FROM "Knowledge" k WHERE k."id" = "KnowledgeChunk"."knowledgeId" AND k."deletedAt" IS NOT NULL)`,
       ];
       let n = 2;
 
