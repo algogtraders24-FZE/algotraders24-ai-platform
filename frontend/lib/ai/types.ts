@@ -72,7 +72,13 @@ export interface AICompletionResponse {
   provider: string;
   // Requirement #8: expose usage + latency through the service layer.
   // Optional so existing PlaceholderProvider stays valid (no breaking change).
-  usage?: { promptTokens: number; completionTokens: number };
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    /** Claude prompt caching: input tokens read from / written to the cache (not in promptTokens). */
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+  };
   latencyMs?: number;
   // Sprint K3 — set only when a server tool ran.
   /** web sources Claude cited (native web_search). Empty/undefined otherwise. */

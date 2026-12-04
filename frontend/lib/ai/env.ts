@@ -19,7 +19,7 @@ function requireApiKey(): string {
 export function loadGeminiEnv(): GeminiEnv {
   return {
     apiKey: requireApiKey(),
-    model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+    model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
   };
 }
 
@@ -53,10 +53,10 @@ export function loadAnthropicEnv(): AnthropicEnv {
     throw new Error("[ai] ANTHROPIC_API_KEY is missing. Set it in your environment (.env.local).");
   }
   // Sprint K3 (K3_PREFLIGHT §1.1) — the K0-era `claude-sonnet-4-5` default is a
-  // previous-generation ID. `claude-sonnet-5` is the current $2/$10, 1M-context
-  // tier and supports the modern web_search tool. Override via ANTHROPIC_MODEL
-  // (e.g. `claude-opus-5`).
-  return { apiKey, model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5" };
+  // previous-generation ID. `claude-sonnet-5-5` is the current Sonnet: same
+  // $2/$10 price as `claude-sonnet-5`, cheaper cache reads ($0.10/M). Override
+  // via ANTHROPIC_MODEL (e.g. `claude-opus-5-5`).
+  return { apiKey, model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5" };
 }
 
 export interface OpenAIEnv {

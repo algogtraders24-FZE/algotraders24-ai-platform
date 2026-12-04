@@ -95,6 +95,21 @@ async function main(): Promise<void> {
     assert.equal(r.webSearchUnavailable, undefined);
   });
 
+  await test("prompt caching → system sent as a cached block; cache usage surfaced", async () => {
+    const { fetch, bodies } = scriptedFetch([
+      { json: { content: [textBlock("ok")], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 900, cache_creation_input_tokens: 0 } } },
+      { json: { content: [textBlock("ok")], stop_reason: "end_turn" } },
+    ]);
+    const p = new ClaudeProvider({ fetchImpl: fetch });
+    const r = await p.complete({ messages: [{ role: "system", content: "SYS" }, { role: "user", content: "hi" }] });
+    assert.deepEqual(bodies[0].system, [{ type: "text", text: "SYS", cache_control: { type: "ephemeral" } }]);
+    assert.equal("cache_control" in bodies[0], false, "no-tools request uses only the system breakpoint");
+    assert.equal(r.usage?.cacheReadTokens, 900);
+    assert.equal(r.usage?.cacheWriteTokens, 0);
+    await p.complete({ messages: [{ role: "user", content: "q" }], tools: [{ kind: "web_search" }] });
+    assert.deepEqual(bodies[1].cache_control, { type: "ephemeral" }, "web-search turns also cache the conversation");
+  });
+
   await test("web_search spec → body carries web_search_20250305 with param mapping", async () => {
     const { fetch, bodies } = scriptedFetch([
       { json: { content: [textBlock("answer")], stop_reason: "end_turn" } },
