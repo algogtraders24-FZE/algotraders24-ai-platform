@@ -59,3 +59,15 @@ export function containsForbiddenClaim(answer: string): boolean {
 export function cleanProse(answer: string): string {
   return answer.replace(/[*_`#>]+/g, "").replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 }
+
+/** The trader asks for certainty (guarantee, sure profit, 100 %): the route answers that part with a fixed sentence instead of trusting the model with it. */
+export function asksForCertainty(question: string): boolean {
+  return /\b(guarantee[sd]?|gaurantee|pakka|pakki|sure[- ]?shot|sure profit|risk[- ]?free|certain(?:ly)?|definitely|can'?t lose|loss nahi|100 ?%)/i.test(question) || /गारंटी|पक्का/.test(question);
+}
+
+const HINGLISH_WORDS = /\b(kya|kyun|kaise|kahan|kab|kitna|kitni|hai|hain|hoga|hogi|karu|karun|karna|karein|lu|lun|lena|dega|degi|abhi|mein|mujhe|batao|bataiye|chahiye|nahi|sahi|ye|yeh|wo|aur|ka|ki|ke|ko|se|par)\b/gi;
+/** A question typed in Hinglish (Hindi in Roman letters) or Hindi script; the typed chat sends no language, so the route detects it. */
+export function looksHinglish(question: string): boolean {
+  if (/[\u0900-\u097F]/.test(question)) return true;
+  return (question.match(HINGLISH_WORDS) ?? []).length >= 2;
+}
