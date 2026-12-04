@@ -193,7 +193,7 @@ export default function AdminSupportHandoffDetailPage() {
           {detail.messages.map((m) => (
             <li
               key={m.id}
-              className={`rounded-lg p-3 text-sm ${m.authorType === "HUMAN" ? "border border-gold/40 bg-gold/5 text-text" : "bg-ink-3 text-text-2"}`}
+              className={`whitespace-pre-line break-words rounded-lg p-3 text-sm ${m.authorType === "HUMAN" ? "border border-gold/40 bg-gold/5 text-text" : "bg-ink-3 text-text-2"}`}
             >
               {m.content}
               <div className="mt-1 text-[11px] text-text-3">
