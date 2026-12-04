@@ -256,7 +256,7 @@ export default function AssistantPage() {
         />
       </Drawer>
 
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* Sprint IA4 - a compact eyebrow, not the full PageHeader primitive: this is a chat-shell header strip that must stay thin so ChatWindow keeps the rest of the viewport height, not a full page hero. Same gold-eyebrow visual language as the rest of Intelligence, sized for this context. */}
         <header className="flex items-start gap-3 border-b border-border px-4 py-3">
           <button
