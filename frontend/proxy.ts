@@ -132,7 +132,11 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {
-    return response;
+    // Fail closed: without Supabase config no session can be verified, so a protected route must not be served.
+    return NextResponse.json(
+      { success: false, error: "Authentication is not configured" },
+      { status: 503 }
+    );
   }
   const supabase = createServerClient(url, anonKey, {
     cookies: {

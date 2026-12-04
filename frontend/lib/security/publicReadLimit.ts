@@ -47,3 +47,6 @@ export function clientKey(headers: { get(name: string): string | null }): string
 
 /** Shared by the two Live Results JSON endpoints: 60 uncached requests per minute per IP. */
 export const liveResultsReadLimiter = createPublicReadLimiter({ max: 60, windowMs: 60_000 });
+
+/** Shared by the unauthenticated Quant Lite compute endpoints (backtest + codegen): 10 requests per minute per IP. */
+export const quantLiteComputeLimiter = createPublicReadLimiter({ max: 10, windowMs: 60_000 });
