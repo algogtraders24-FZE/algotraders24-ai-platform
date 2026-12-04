@@ -1,7 +1,7 @@
 "use client";
 // components/chart-engine/ProChat.tsx
-// Chat tab of the Pro Chart. Not a second AI pipeline: every send goes to the same /api/private/knowledge/chat
-// route the workspace assistant uses (verified answers, policy checks, daily limits), scoped to the chart's symbol.
+// Chat tab of the Pro Chart. Every send goes to /api/private/pragya/analyze with the chart's measured facts
+// (no invented numbers, claim rules, daily limits), the same route the voice assistant and the Analyze button use.
 import { useState } from "react";
 
 interface Turn { id: string; role: "user" | "assistant"; text: string }
