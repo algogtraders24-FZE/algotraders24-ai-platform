@@ -582,6 +582,8 @@ model RequestLog {
   @@index([userId])
   @@index([type])
   @@index([createdAt])
+  @@index([userId, type, createdAt]) // quota + rate-limit counts (per user, per type, time window)
+  @@index([type, createdAt]) // global rate-limit guard + admin totals
 }
 
 // Sprint R1.2 - Phase 1: real user feedback (Bug Report / Feature Request /
@@ -627,6 +629,8 @@ model AnalyticsEvent {
   @@index([type])
   @@index([userId, type])
   @@index([createdAt])
+  @@index([userId, type, createdAt]) // first-seen lookups (orderBy createdAt)
+  @@index([type, createdAt]) // active-user counts (type + time window)
 }
 
 // Sprint D2.3 - Phase 7: Workspace Profiles. Presentation-layer preferences
@@ -1748,6 +1752,7 @@ model AlgoTestRun {
 
   @@index([userId, createdAt])
   @@index([userId, strategyHash])
+  @@index([userId, strategyId]) // strategy library run counts (groupBy strategyId)
   @@index([strategyRefId])
 }
 
@@ -3089,6 +3094,7 @@ model LiveSyncDeal {
 
   @@unique([accountId, dealTicket])
   @@index([accountId, timeUtc])
+  @@index([accountId, timeMsc]) // live results page: deals ordered by timeMsc
   @@map("live_sync_deals")
 }
 

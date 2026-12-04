@@ -275,13 +275,19 @@ export class MarketplaceCatalogue {
     const [rows, total] = await withTableFallback(
       async () => {
         if (useTrustPriorityOrder) {
-          const all = await prisma.marketplaceListing.findMany({ where });
+          // Sort on the three small columns the order needs, then load full
+          // rows (description, media, pricing...) only for the page shown.
+          const all = await prisma.marketplaceListing.findMany({ where, select: { id: true, trustState: true, createdAt: true } });
           all.sort((a, b) => {
             const byTrust = trustPriorityOf(a.trustState) - trustPriorityOf(b.trustState);
             if (byTrust !== 0) return byTrust;
             return b.createdAt.getTime() - a.createdAt.getTime();
           });
-          return [all.slice((page - 1) * pageSize, (page - 1) * pageSize + pageSize), all.length] as [PrismaMarketplaceListing[], number];
+          const pageIds = all.slice((page - 1) * pageSize, (page - 1) * pageSize + pageSize).map((r) => r.id);
+          const full = pageIds.length ? await prisma.marketplaceListing.findMany({ where: { id: { in: pageIds } } }) : [];
+          const byId = new Map(full.map((r) => [r.id, r]));
+          const pageRows = pageIds.map((id) => byId.get(id)).filter((r): r is PrismaMarketplaceListing => r !== undefined);
+          return [pageRows, all.length] as [PrismaMarketplaceListing[], number];
         }
         return Promise.all([
           prisma.marketplaceListing.findMany({
