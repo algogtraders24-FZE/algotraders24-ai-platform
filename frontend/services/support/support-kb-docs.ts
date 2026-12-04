@@ -106,9 +106,9 @@ export const DOCS: SeedDoc[] = [
     knowledgeType: "support",
     visibility: "public",
     category: "troubleshooting",
-    canonicalQuestion: "I cannot sign in or reset my password - what do I do?",
+    canonicalQuestion: "I forgot my password or cannot sign in - how do I reset my password?",
     body:
-      "Use the 'Forgot password' link on the sign-in page to request a reset email. The email is sent to your " +
+      "Forgot your password or can't log in? Use the 'Forgot password' link on the sign-in page to request a reset email. The email is sent to your " +
       "registered address; check spam if it does not arrive within a few minutes. If you signed up with Google, " +
       "use 'Continue with Google' rather than a password. If your account is locked, the reset email does not " +
       "arrive, or your email address has changed and you cannot receive it, contact support - an agent cannot " +
