@@ -6,6 +6,7 @@
 // prove: that the backtest really ran on real market data (a report file can be edited). So the listing says
 // "Checked from the seller's report" and never shows the independent VALIDATED badge.
 import { extensionOf } from "@/lib/marketplace/selfServe";
+import { sanitizeOverfitCheck, type OverfitCheck } from "@/lib/marketplace/overfitCheck";
 
 export const ALLOWED_REPORT_EXTENSIONS = [".xlsx", ".html", ".htm"];
 /** Supabase Storage's per-file ceiling on our plan; bigger reports should be a shorter test period. */
@@ -50,6 +51,8 @@ export interface ReportCheckResult {
   consistent: boolean;
   /** short plain-language caveats (small sample, short period, ...) */
   flags: string[];
+  /** Deflated Sharpe Ratio check from the per-trade list; null when the worker sent no usable list (older results too) */
+  overfit: OverfitCheck | null;
 }
 
 export function isAllowedReportFile(fileName: string): boolean {
@@ -119,7 +122,13 @@ export function sanitizeReportCheckResult(raw: unknown): ReportCheckResult | nul
     crossCheck,
     consistent,
     flags,
+    overfit: sanitizeOverfitCheck(r.overfit),
   };
+}
+
+/** The "Passed overfit check" badge: only on a report whose own numbers reconcile AND whose DSR check passed. */
+export function overfitBadgeEarned(result: ReportCheckResult | null): boolean {
+  return !!result && result.consistent && !!result.overfit?.passed;
 }
 
 /** The short label shown on the listing. Never "Validated". */

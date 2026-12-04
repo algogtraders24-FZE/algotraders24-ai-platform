@@ -16,6 +16,7 @@ import ReportListingPanel from "@/components/marketplace/ReportListingPanel";
 import RelatedListings from "@/components/marketplace/RelatedListings";
 import ReportCheckCard from "@/components/marketplace/ReportCheckCard";
 import { latestReportCheck } from "@/services/marketplace/reportCheckStore";
+import { overfitBadgeEarned } from "@/lib/marketplace/reportCheck";
 import { breadcrumbJsonLd, jsonLdString, metaDescription, productJsonLd } from "@/lib/seo/seo";
 import { DESCRIPTION_MAX, pageTitle, withPlatform } from "@/lib/seo/titles";
 
@@ -74,7 +75,7 @@ export default async function MarketplaceListingPage({
         dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Marketplace", path: "/marketplace" }, { name: listing.title, path: `/marketplace/${listing.slug}` }])) }}
       />
       <Navbar />
-      <ListingDetailView listing={listing} justPurchased={checkout === "success"} liveResults={liveResults.length > 0 ? { stale: liveResults[0].stale } : undefined} />
+      <ListingDetailView listing={listing} justPurchased={checkout === "success"} liveResults={liveResults.length > 0 ? { stale: liveResults[0].stale } : undefined} overfitPassed={overfitBadgeEarned(reportCheck?.result ?? null)} />
       <ReportCheckCard check={reportCheck} live={liveResults[0] ? { mode: liveResults[0].mode, maxDrawdownPct: liveResults[0].maxDrawdownPct, trades: liveResults[0].liveTracked.trades, daysTracked: liveResults[0].daysSinceFirstSync } : null} />
       <ListingResultsCard items={liveResults} />
       <ReportListingPanel listingId={listing.id} />
