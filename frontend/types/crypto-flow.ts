@@ -287,3 +287,44 @@ export interface CryptoFlowDerivativesDetail {
 export interface CryptoFlowDerivativesOverview {
   rows: CryptoFlowFundingRow[];
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Volume signals: recorded signals (volume spike, 24 h breakout on volume, CVD divergence, absorption) and their
+// 1 h / 4 h / 24 h outcomes. Rules: services/crypto-flow/volume-signals.ts.
+// ---------------------------------------------------------------------------------------------------------------
+
+export type CryptoFlowVolumeSignalKind = "spike" | "breakout" | "cvd_div" | "absorb";
+
+export interface CryptoFlowVolumeScoreRow {
+  kind: CryptoFlowVolumeSignalKind;
+  h: 12 | 48 | 288;
+  n: number;
+  days: number;
+  hitPct: number | null;
+  meanPct: number | null;
+  meanNetPct: number | null;
+  meanExcessX: number | null;
+  t: number | null;
+  early: { n: number; meanNetPct: number | null; t: number | null };
+  late: { n: number; meanNetPct: number | null; t: number | null };
+  verdict: "COLLECTING" | "WORKS ON THIS HISTORY" | "WORKS REVERSED" | "NO EDGE SHOWN";
+}
+
+export interface CryptoFlowVolumeSignals {
+  rows: CryptoFlowVolumeScoreRow[];
+  latest: Array<{
+    symbol: string;
+    kind: CryptoFlowVolumeSignalKind;
+    dir: 1 | -1;
+    barTime: string;
+    price: number;
+    relVolume: number;
+    deltaShare: number;
+    ret1hPct: number | null;
+    ret4hPct: number | null;
+    ret24hPct: number | null;
+  }>;
+  open: number;
+  total: number;
+  since: string | null;
+}

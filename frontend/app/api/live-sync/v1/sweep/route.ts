@@ -10,6 +10,7 @@ import { sweepOfflineAlerts } from "@/services/live-sync/alert-runner";
 import { sweepAuthorized } from "@/services/live-sync/sweep-auth";
 import { sweepWatchers } from "@/services/live-results/watch-notify";
 import { runFlowZoneTracker } from "@/services/crypto-flow/zone-tracker";
+import { runVolumeSignalTracker } from "@/services/crypto-flow/volume-tracker";
 import { runSwingTracker } from "@/services/swing-lab/swing-tracker";
 import { runSignalTracker } from "@/services/signal-engine/tracker";
 import { runArenaTracker } from "@/services/arena-fx/tracker";
@@ -36,13 +37,15 @@ export async function POST(request: Request): Promise<Response> {
   }
   // Crypto Flow Zones: hourly zone snapshots, forward scoring, member Telegram alerts (best effort, never throws).
   const flowZones = await runFlowZoneTracker(now).catch(() => null);
+  // Crypto Flow volume signals: record new signals and their 1 h / 4 h / 24 h outcomes (best effort, never throws).
+  const volumeSignals = await runVolumeSignalTracker(now).catch(() => null);
   // Swing Lab forward scoreboard: daily snapshots and 5-day scoring (best effort, never throws).
   const swingLab = await runSwingTracker(now).catch(() => null);
   // Signal engine forward record: hourly scan of the Swing Lab markets and follow-up of running signals (best effort, never throws).
   const signalEngine = await runSignalTracker(now).catch(() => null);
   // AI Arena (forex, gold, energy, indices): daily decision-time snapshot and the AI contestants (best effort, never throws).
   const arenaFx = await runArenaTracker(now).catch(() => null);
-  return Response.json({ ok: true, ...r, flowZones, swingLab, signalEngine, arenaFx, watchers: w.watched, watcherNotices: w.notified, channelPosts }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ ok: true, ...r, flowZones, volumeSignals, swingLab, signalEngine, arenaFx, watchers: w.watched, watcherNotices: w.notified, channelPosts }, { headers: { "cache-control": "no-store" } });
 }
 
 export const GET = () => Response.json({ ok: false, code: "METHOD" }, { status: 405, headers: { allow: "POST" } });

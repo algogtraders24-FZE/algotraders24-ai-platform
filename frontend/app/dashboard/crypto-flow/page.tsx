@@ -20,6 +20,8 @@ import {
   type CryptoFlowLookback,
   type CryptoFlowZone,
   type CryptoFlowScoreboard,
+  type CryptoFlowVolumeSignals,
+  type CryptoFlowVolumeSignalKind,
   type CryptoFlowDerivativesDetail,
   type CryptoFlowDerivativesOverview,
   type CryptoFlowFundingLabel,
@@ -667,6 +669,124 @@ function ScoreboardCard({ state }: { state: LoadState<CryptoFlowScoreboard> }) {
   );
 }
 
+const VOL_KIND_LABEL: Record<CryptoFlowVolumeSignalKind, string> = {
+  spike: "Volume spike",
+  breakout: "24h breakout on volume",
+  cvd_div: "CVD divergence",
+  absorb: "Absorption",
+};
+const VOL_KIND_HELP: Record<CryptoFlowVolumeSignalKind, string> = {
+  spike: "volume 4x the 24h normal with buyers or sellers clearly ahead; trades with them",
+  breakout: "close beyond the 24h high or low on 2x volume; trades the break",
+  cvd_div: "new 4h high while sellers dominate (or new low while buyers dominate); trades the reversal",
+  absorb: "3x volume, aggressive side clear, but the bar barely moved; trades against the aggressors",
+};
+const VOL_H_LABEL: Record<number, string> = { 12: "1h", 48: "4h", 288: "24h" };
+const VOL_VERDICT_TONE: Record<string, string> = {
+  "WORKS ON THIS HISTORY": "text-success",
+  "WORKS REVERSED": "text-warning",
+  "NO EDGE SHOWN": "text-text-2",
+  COLLECTING: "text-text-3",
+};
+const pctCell = (v: number | null) => (v === null ? <span className="text-text-3">waiting</span> : <span className={v >= 0 ? "text-success" : "text-danger"}>{`${v >= 0 ? "+" : ""}${v.toFixed(2)}%`}</span>);
+
+/** Volume signals: every recorded signal and what price did 1h / 4h / 24h later, plus the scorecard per signal type. */
+function VolumeSignalsCard({ state }: { state: LoadState<CryptoFlowVolumeSignals> }) {
+  return (
+    <Card className="mt-4">
+      <h3 className="text-base font-semibold text-text-1">Volume signals &middot; do they work?</h3>
+      <p className="mt-1 text-xs text-text-3">
+        Four volume rules on 5-minute bars, fixed before any result was seen:{" "}
+        {(Object.keys(VOL_KIND_LABEL) as CryptoFlowVolumeSignalKind[]).map((k, i) => (
+          <span key={k}>
+            {i ? "; " : ""}
+            <span className="text-text-2">{VOL_KIND_LABEL[k]}</span> ({VOL_KIND_HELP[k]})
+          </span>
+        ))}
+        . Each signal is recorded when its bar closes and scored on what price really did next. Net = after 0.2 % round-trip fees.
+      </p>
+      {state.status === "loading" ? <Skeleton className="mt-4 h-32 w-full" /> : null}
+      {state.status === "error" ? <div className="mt-3 text-sm text-text-3">{state.message}</div> : null}
+      {state.status === "ready" ? (
+        <div className="mt-3">
+          <div className="text-xs text-text-3">
+            {state.data.since ? `Recording since ${state.data.since.slice(0, 10)}. ` : "Nothing recorded yet. "}
+            {state.data.total} signals in the last 90 days, {state.data.open} still waiting for their 24h result.
+          </div>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="text-text-3">
+                  <th className="pb-1 pr-3 font-medium">Signal</th>
+                  <th className="pb-1 pr-3 font-medium">After</th>
+                  <th className="pb-1 pr-3 font-medium">Signals</th>
+                  <th className="pb-1 pr-3 font-medium">Win rate</th>
+                  <th className="pb-1 pr-3 font-medium">Avg net</th>
+                  <th className="pb-1 pr-3 font-medium">t</th>
+                  <th className="pb-1 font-medium">Verdict</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.data.rows.map((r) => (
+                  <tr key={`${r.kind}${r.h}`} className="border-t border-border">
+                    <td className="py-2 pr-3 text-text-1">{VOL_KIND_LABEL[r.kind]}</td>
+                    <td className="py-2 pr-3 text-text-2">{VOL_H_LABEL[r.h]}</td>
+                    <td className="py-2 pr-3 text-text-2">{r.n}</td>
+                    <td className="py-2 pr-3 text-text-2">{r.hitPct === null ? "-" : `${r.hitPct.toFixed(0)}%`}</td>
+                    <td className="py-2 pr-3">{pctCell(r.meanNetPct)}</td>
+                    <td className="py-2 pr-3 text-text-2">{r.t === null ? "-" : r.t.toFixed(2)}</td>
+                    <td className={`py-2 font-medium ${VOL_VERDICT_TONE[r.verdict] ?? "text-text-2"}`}>{r.verdict === "COLLECTING" ? `Collecting (${r.days}/30 days)` : r.verdict}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h4 className="mt-4 text-sm font-semibold text-text-1">Latest signals</h4>
+          {state.data.latest.length === 0 ? <div className="mt-1 text-xs text-text-3">No signal recorded yet.</div> : null}
+          {state.data.latest.length > 0 ? (
+            <div className="mt-2 max-h-96 overflow-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="text-text-3">
+                    <th className="pb-1 pr-3 font-medium">Time (UTC)</th>
+                    <th className="pb-1 pr-3 font-medium">Coin</th>
+                    <th className="pb-1 pr-3 font-medium">Signal</th>
+                    <th className="pb-1 pr-3 font-medium">Side</th>
+                    <th className="pb-1 pr-3 font-medium">Price</th>
+                    <th className="pb-1 pr-3 font-medium">Volume</th>
+                    <th className="pb-1 pr-3 font-medium">1h</th>
+                    <th className="pb-1 pr-3 font-medium">4h</th>
+                    <th className="pb-1 font-medium">24h</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.data.latest.map((s) => (
+                    <tr key={`${s.symbol}${s.kind}${s.barTime}`} className="border-t border-border">
+                      <td className="py-1.5 pr-3 text-text-2">{s.barTime.slice(5, 16).replace("T", " ")}</td>
+                      <td className="py-1.5 pr-3 text-text-1">{getCryptoFlowInstrument(s.symbol)?.short ?? s.symbol}</td>
+                      <td className="py-1.5 pr-3 text-text-2">{VOL_KIND_LABEL[s.kind]}</td>
+                      <td className={`py-1.5 pr-3 font-medium ${s.dir > 0 ? "text-success" : "text-danger"}`}>{s.dir > 0 ? "Long" : "Short"}</td>
+                      <td className="py-1.5 pr-3 text-text-2">{s.price.toPrecision(6)}</td>
+                      <td className="py-1.5 pr-3 text-text-2">{s.relVolume.toFixed(1)}x</td>
+                      <td className="py-1.5 pr-3">{pctCell(s.ret1hPct)}</td>
+                      <td className="py-1.5 pr-3">{pctCell(s.ret4hPct)}</td>
+                      <td className="py-1.5">{pctCell(s.ret24hPct)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      <p className="mt-3 text-xs text-text-3">
+        Returns are in the signal&apos;s direction (a short that fell shows as positive), before fees. A verdict needs at least 30 days with signals, |t| of 3 or more (four rules
+        times three horizons are tested at once) and a positive result after fees in both the earlier and the most recent part of the record. Not financial advice.
+      </p>
+    </Card>
+  );
+}
+
 const FUNDING_TONE: Record<CryptoFlowFundingLabel, string> = {
   neutral: "text-text-2",
   "longs paying": "text-warning",
@@ -799,6 +919,7 @@ export default function CryptoFlowPage() {
   const [alertBusy, setAlertBusy] = useState(false);
   const [alertError, setAlertError] = useState<string | null>(null);
   const [board, setBoard] = useState<LoadState<CryptoFlowScoreboard>>({ status: "loading" });
+  const [volSignals, setVolSignals] = useState<LoadState<CryptoFlowVolumeSignals>>({ status: "loading" });
   const [deriv, setDeriv] = useState<LoadState<CryptoFlowDerivativesOverview>>({ status: "loading" });
   const [derivDetail, setDerivDetail] = useState<LoadState<CryptoFlowDerivativesDetail | null>>({ status: "loading" });
 
@@ -868,6 +989,20 @@ export default function CryptoFlowPage() {
     }
   }, []);
 
+  const loadVolSignals = useCallback(async () => {
+    try {
+      const res = await fetch("/api/private/crypto-flow/volume-signals");
+      const json = (await res.json().catch(() => null)) as { status?: string; data?: CryptoFlowVolumeSignals } | null;
+      if (!res.ok || !json || json.status !== "ok" || !json.data) {
+        setVolSignals({ status: "error", message: "The volume signals could not be loaded." });
+        return;
+      }
+      setVolSignals({ status: "ready", data: json.data });
+    } catch {
+      setVolSignals({ status: "error", message: "The volume signals could not be loaded." });
+    }
+  }, []);
+
   const loadDerivOverview = useCallback(async () => {
     try {
       const res = await fetch("/api/private/crypto-flow/derivatives");
@@ -918,9 +1053,13 @@ export default function CryptoFlowPage() {
   useEffect(() => {
     void loadAlerts();
     void loadBoard();
-    const id = window.setInterval(() => void loadBoard(), 5 * 60_000);
+    void loadVolSignals();
+    const id = window.setInterval(() => {
+      void loadBoard();
+      void loadVolSignals();
+    }, 5 * 60_000);
     return () => window.clearInterval(id);
-  }, [loadAlerts, loadBoard]);
+  }, [loadAlerts, loadBoard, loadVolSignals]);
 
   useEffect(() => {
     void loadOverview();
@@ -1015,6 +1154,7 @@ export default function CryptoFlowPage() {
         <ZonesCard inst={selectedInst} lookback={lookback} onLookback={changeLookback} state={zones} onRetry={() => void loadZones(selected, lookback)} alerts={alerts} alertBusy={alertBusy} alertError={alertError} onToggleAlert={(on) => void toggleAlert(selected, on)} />
         <DerivativesCard inst={selectedInst} overview={deriv} detail={derivDetail} />
         <ScoreboardCard state={board} />
+        <VolumeSignalsCard state={volSignals} />
       </section>
       <p className="mt-6 text-xs text-text-3">Source: Binance public market data (bars and order book), refreshed every minute. Click a card for its detail. Not financial advice.</p>
     </div>
