@@ -199,13 +199,14 @@ h1, h2, h3, h4, h5, h6 {
    the Hero's staggered load sequence. Nothing else on the page animates
    automatically - see the Hero component for how animation-delay is
    applied per element. */
+/* Mobile speed: no opacity in the hero entrance. Text that starts at opacity 0 is not counted as the Largest Contentful
+   Paint until it fades in, so Lighthouse picked the small navbar logo instead and LCP measured 3.2 s on mobile. The
+   headline now paints at first paint and only rises 8px. */
 @keyframes fade-rise {
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
