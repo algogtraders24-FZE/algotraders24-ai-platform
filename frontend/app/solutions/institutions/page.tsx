@@ -3,6 +3,7 @@
 // and the page leads with proof a buyer can check on their own (calibration, methodology, research that includes failures). No client names,
 // no pricing, no return claims: the first step is a pilot request by email. Content lives in lib/content/institutions.ts.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -19,12 +20,12 @@ import {
   INSTITUTION_PILOT_STEPS,
 } from "@/lib/content/institutions";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "For Brokers and Platforms",
   description:
     "Evidence-based market context for brokers and platforms: a calibrated typical-move range per instrument, white-label reports, an evidence-grounded AI assistant and strategy-provider vetting. Pilot basis.",
   alternates: { canonical: "/solutions/institutions" },
-};
+});
 
 const TONE: Record<ServiceStatus, BadgeTone> = { available: "success", pilot: "gold", coming: "neutral" };
 

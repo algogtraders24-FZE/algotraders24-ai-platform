@@ -28,9 +28,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // /blog/[slug]#generateStaticParams derives them. No invented URLs: a post only appears here once it is genuinely live.
   const posts = await blogReaderService.listPosts().catch(() => [] as Awaited<ReturnType<typeof blogReaderService.listPosts>>);
 
+  // Honest lastmod for the two index pages that are lists of dated things: the newest listing / post IS when the page last changed.
+  // Other static pages get no lastmod on purpose: a made-up date (e.g. build time) teaches Google to ignore our lastmod everywhere.
+  const newest = (dates: Array<Date | string | null | undefined>): Date | undefined => {
+    const ms = dates.map((d) => (d ? new Date(d).getTime() : NaN)).filter((n) => Number.isFinite(n));
+    return ms.length ? new Date(Math.max(...ms)) : undefined;
+  };
+  const marketplaceUpdated = newest(listings.map((l) => l.updatedAt));
+  const blogUpdated = newest(posts.map((p) => p.publishedAt));
+
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${SITE_URL}/marketplace`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/marketplace`, ...(marketplaceUpdated ? { lastModified: marketplaceUpdated } : {}), changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/platform`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/platform/assistant`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/platform/market-intelligence`, changeFrequency: "monthly", priority: 0.8 },
@@ -38,7 +47,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/platform/publishing`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/platform/knowledge-base`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/pricing`, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/blog`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE_URL}/blog`, ...(blogUpdated ? { lastModified: blogUpdated } : {}), changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE_URL}/quant`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE_URL}/quant-lite`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE_URL}/quant-lite/builder`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/quant-lite/library`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/tools`, changeFrequency: "monthly", priority: 0.7 },
     ...TOOL_PAGES.map((t) => ({ url: `${SITE_URL}/tools/${t.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: `${SITE_URL}/learn`, changeFrequency: "weekly", priority: 0.7 },
@@ -56,6 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/resources/research`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/resources/release-notes`, changeFrequency: "weekly", priority: 0.5 },
     { url: `${SITE_URL}/resources/roadmap`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/resources/marketplace-seller-guide`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/company/media-kit`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/company/brand-assets`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/solutions`, changeFrequency: "monthly", priority: 0.5 },
@@ -67,10 +81,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/getting-started`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/company`, changeFrequency: "monthly", priority: 0.4 },
     { url: `${SITE_URL}/company/about`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/company/story`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/company/vision`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/company/careers`, changeFrequency: "weekly", priority: 0.4 },
     { url: `${SITE_URL}/company/contact`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/company/disclaimer`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/company/privacy-policy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/company/terms-of-service`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/company/refund-policy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/company/cookie-policy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/company/aml-kyc`, changeFrequency: "yearly", priority: 0.3 },
     // /login and /signup are deliberately NOT listed: they are noindex account screens, not search content.
   ];
 

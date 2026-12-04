@@ -4,16 +4,17 @@
 // IA plan. Deliberately short - padding it with invented detail would
 // violate the same no-fabrication standard the rest of this site holds to.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import PlatformCTA from "@/components/marketing/PlatformCTA";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Publishing",
   description: "Turn a finished analysis into a scored, scheduled, publishable write-up — analysis made shareable.",
   alternates: { canonical: "/platform/publishing" },
-};
+});
 
 export default function PublishingPlatformPage() {
   return (

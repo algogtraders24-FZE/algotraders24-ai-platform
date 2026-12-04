@@ -11,16 +11,17 @@
 // homepage copy shrank to a 3-item compact teaser). This is the real,
 // unabridged 6-and-6 comparison, not a re-typed summary of it.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import WhyChoose from "@/sections/WhyChoose";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Vision",
   description: "Why Algotraders24 AI is built the way it is — verifiable, not just trusted.",
   alternates: { canonical: "/company/vision" },
-};
+});
 
 const PROPERTIES = [
   { title: "Deterministic, not probabilistic", detail: "The same evidence produces the same analysis, every time it's run. Re-running an analysis is a way to verify it, not a way to get a different answer." },

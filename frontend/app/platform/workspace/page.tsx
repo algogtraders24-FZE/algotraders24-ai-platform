@@ -5,6 +5,7 @@
 // separately from these two, so both real shots are used as-is rather than
 // inventing a third.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Image from "next/image";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -12,11 +13,11 @@ import PageHero from "@/components/marketing/PageHero";
 import PlatformCTA from "@/components/marketing/PlatformCTA";
 import { Link2, ShieldAlert, Gauge, Repeat2 } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Trading Workspace",
   description: "See the real platform, not a mockup — actual screenshots from a live analysis run, honestly reported.",
   alternates: { canonical: "/platform/workspace" },
-};
+});
 
 const CALLOUTS = [
   { icon: Link2, text: "Every claim carries an attributed source and timestamp." },

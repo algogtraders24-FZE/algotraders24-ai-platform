@@ -10,7 +10,8 @@ import Footer from "@/sections/Footer";
 import MyProductsClient from "./MyProductsClient";
 
 export const metadata = {
-  title: "My Products | AT24 Marketplace",
+  title: "My Products - Marketplace",
+  robots: { index: false, follow: false },
 };
 
 export default async function MyProductsPage() {

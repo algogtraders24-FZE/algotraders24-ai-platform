@@ -1,6 +1,7 @@
 // app/learn/page.tsx
 // The list of learning articles.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -8,11 +9,11 @@ import PageHero from "@/components/marketing/PageHero";
 import { LEARN_ARTICLES } from "@/lib/learn/articles";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: PAGE_TEXT.learnIndex.title,
   description: PAGE_TEXT.learnIndex.description,
   alternates: { canonical: "/learn" },
-};
+});
 
 export default function LearnIndexPage() {
   return (

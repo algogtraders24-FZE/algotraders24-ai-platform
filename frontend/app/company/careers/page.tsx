@@ -2,18 +2,19 @@
 // Careers: open roles and the roles we expect to open later (lib/content/careers.ts). No JobPosting structured data on purpose:
 // the pay and roles are indicative and Google requires exact, current details.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import { APPLY_EMAIL, FUTURE_ROLES, OPEN_ROLES, type OpenRole } from "@/lib/content/careers";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Careers",
   description:
     "Join Algotraders24 AI. Open roles: Full-Stack Engineer, Growth and Community Manager, Support and Operations Associate. Remote, India, paid in USD.",
   alternates: { canonical: "/company/careers" },
-};
+});
 
 function applyHref(role: string): string {
   return `mailto:${APPLY_EMAIL}?subject=${encodeURIComponent(`Application: ${role}`)}`;

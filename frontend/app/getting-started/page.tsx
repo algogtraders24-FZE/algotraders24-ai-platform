@@ -8,6 +8,7 @@
 // because it is the one real "test a hypothesis" flow every new user can
 // reach; Algo Testing Pro stays a follow-up for users on a Pro plan.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import ButtonLink from "@/components/ui/ButtonLink";
@@ -15,12 +16,12 @@ import Card from "@/components/ui/Card";
 import PageHero from "@/components/marketing/PageHero";
 import { SessionService } from "@/services/auth/SessionService";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Your First 15 Minutes",
   description:
     "Not sure where to start? A 15-minute guided path through AT24: ask a market question, explore the research, test one trading idea, and tell us what you found.",
   alternates: { canonical: "/getting-started" },
-};
+});
 
 const STEPS = [
   {

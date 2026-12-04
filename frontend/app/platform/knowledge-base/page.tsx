@@ -2,17 +2,18 @@
 // Sprint D2.4.A1 - assembled from sections/PlatformOverview.tsx's "Knowledge
 // Base" card, per the approved D2.4.A1 IA plan.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import PlatformCTA from "@/components/marketing/PlatformCTA";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Knowledge Base",
   description: "A searchable, retrieval-augmented knowledge layer the AI Assistant draws on for grounded answers — built on real documents.",
   alternates: { canonical: "/platform/knowledge-base" },
-};
+});
 
 export default function KnowledgeBasePlatformPage() {
   return (

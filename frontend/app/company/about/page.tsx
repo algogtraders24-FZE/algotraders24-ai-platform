@@ -5,17 +5,18 @@
 // company/registration fact from the company's existing algotraders24.com
 // site (UAE-based, Ajman Free Zone) - no new claims invented for this page.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import { Eye, Link2 as LinkIcon, ShieldAlert, Repeat2, Boxes } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "About",
   description: "Algotraders24 AI is an AI Trading Intelligence Platform — evidence-based, explainable, built for decision support, not signals.",
   alternates: { canonical: "/company/about" },
-};
+});
 
 const PILLARS = [
   { icon: Eye, title: "Explainable AI", description: "The model only restates a computed result in plain language — it never adds a fact or conclusion of its own." },

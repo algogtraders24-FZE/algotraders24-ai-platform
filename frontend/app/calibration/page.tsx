@@ -3,6 +3,7 @@
 // +/-X over the next 12h / 24h") is recorded when it is issued and checked when its time has passed. Every forecast counts,
 // none is removed. Below 30 settled forecasts a row says "collecting" instead of a verdict. No direction is ever forecast.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -13,11 +14,11 @@ import { MIN_SAMPLE, TARGET_COVERAGE, type CalibrationRow } from "@/services/cal
 
 export const revalidate = 600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Calibration scoreboard",
   description: "We state a volatility range for each market every 4 hours and check it afterwards. This is the live hit rate of those ranges - every forecast counted.",
   alternates: { canonical: "/calibration" },
-};
+});
 
 const pct = (v: number | null) => (v === null ? "-" : `${(v * 100).toFixed(0)}%`);
 const STATUS_TEXT: Record<CalibrationRow["status"], string> = {

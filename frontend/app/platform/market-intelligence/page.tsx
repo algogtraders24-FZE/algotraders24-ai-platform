@@ -11,6 +11,7 @@
 // sections/ExplainableIntelligence.tsx) - this page still carries the full
 // 5-stage + 7-service depth.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -18,11 +19,11 @@ import PageHero from "@/components/marketing/PageHero";
 import PlatformCTA from "@/components/marketing/PlatformCTA";
 import InteractiveAnalysisDemo from "@/sections/InteractiveAnalysisDemo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Market Intelligence",
   description: "Evidence, reasoning, risk, and confidence, run through a deterministic pipeline in full view — nothing invented, nothing hidden.",
   alternates: { canonical: "/platform/market-intelligence" },
-};
+});
 
 const STAGES = [
   { title: "Evidence", description: "Price and news evidence collected from real, attributed sources — fused and deduplicated before anything else happens." },

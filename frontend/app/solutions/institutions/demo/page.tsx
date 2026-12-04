@@ -2,6 +2,7 @@
 // Prototype demo for brokers and platforms: shows, inside an illustrative client-portal frame, the Market Context widget with LIVE numbers from
 // our public market hub. It is not a partner integration and not live at any broker; the page says so. Not indexed (a sales demo, not content).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -12,12 +13,12 @@ import { marketBySlug } from "@/services/markets/hub";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Market Context widget demo",
   description: "A prototype of the Market Context widget for brokers and platforms, shown with live numbers inside an illustrative client portal.",
   alternates: { canonical: "/solutions/institutions/demo" },
   robots: { index: false, follow: true },
-};
+});
 
 const SHOWN = ["gold", "eur-usd", "bitcoin"] as const;
 

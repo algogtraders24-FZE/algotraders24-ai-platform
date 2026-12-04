@@ -6,16 +6,17 @@
 // alongside it, same discipline as every other user-facing claim on this
 // site.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "How to List a Product",
   description: "Sell your trading product on the AT24 Marketplace: upload a file, add a logo and a price, publish - and optionally show real results from a demo or live account.",
   alternates: { canonical: "/resources/marketplace-seller-guide" },
-};
+});
 
 const STEPS = [
   {

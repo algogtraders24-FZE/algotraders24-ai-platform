@@ -8,6 +8,8 @@ import ResultsView from "./ResultsView";
 
 export const metadata: Metadata = {
   title: "Backtest Results - Quant Lite",
+  // One person's own run: not search content.
+  robots: { index: false, follow: false },
 };
 
 export default async function BacktestResultsPage({ params }: { params: Promise<{ id: string }> }) {

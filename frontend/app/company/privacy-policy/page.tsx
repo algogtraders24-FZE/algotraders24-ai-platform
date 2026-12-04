@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import LegalPageLayout from "@/components/legal/LegalPageLayout";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Privacy Policy",
   description: "How Algotraders24 AI collects, uses, and protects your data.",
   alternates: { canonical: "/company/privacy-policy" },
-};
+});
 
 export default function PrivacyPolicyPage() {
   return (

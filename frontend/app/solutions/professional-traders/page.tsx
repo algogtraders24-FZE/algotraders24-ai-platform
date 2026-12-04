@@ -3,16 +3,17 @@
 // ExplainableIntelligence.tsx) re-angled for a professional-trader
 // audience. No new capability claims, no fabricated stats or testimonials.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "For Professional Traders",
   description: "Auditable, category-level reasoning built to be checked, not just trusted.",
   alternates: { canonical: "/solutions/professional-traders" },
-};
+});
 
 const PROPERTIES = [
   { title: "Deterministic, not probabilistic", detail: "The same evidence produces the same analysis, every time it's run. Re-running an analysis is a way to verify it, not a way to get a different answer." },

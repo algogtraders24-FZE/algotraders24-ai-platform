@@ -3,6 +3,7 @@
 // the read-only sample data (matches app/products/[slug]/page.tsx's
 // generateStaticParams pattern).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -21,7 +22,13 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const entry = LIBRARY_SAMPLE.find((e) => e.id === id);
-  return { title: entry ? `${entry.triggerKey.replace(/_/g, " ")} - Quant Lite Library` : "Strategy Not Found - Quant Lite" };
+  if (!entry) return { title: "Strategy Not Found - Quant Lite", robots: { index: false, follow: false } };
+  const name = entry.triggerKey.replace(/_/g, " ");
+  return withSocial({
+    title: `${name} - Quant Lite Library`,
+    description: `Sample strategy "${name}": rules, backtest metrics and trade evidence from the free Quant Lite engine. Open it in the builder to test it yourself.`,
+    alternates: { canonical: `/quant-lite/library/${id}` },
+  });
 }
 
 export default async function StrategyDetailPage({ params }: { params: Promise<{ id: string }> }) {
