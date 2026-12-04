@@ -251,7 +251,7 @@ function AuthTurnView({
             </div>
           )}
           {out.composedAnswer && (
-            <div className="whitespace-pre-line rounded-lg border border-border bg-ink p-3 text-sm text-text">{out.composedAnswer}</div>
+            <div className="whitespace-pre-line break-words rounded-lg border border-border bg-ink p-3 text-sm text-text">{out.composedAnswer}</div>
           )}
           {citations.length > 0 && (
             out.composedAnswer ? (
@@ -444,7 +444,7 @@ export default function SupportWidget() {
       <Button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close AT24 Copilot" : "Open AT24 Copilot"}
-        className="fixed bottom-24 right-6 z-[60] !rounded-full shadow-floating"
+        className="copilot-launcher fixed bottom-24 right-6 z-[60] !rounded-full shadow-floating"
       >
         {open ? "Close" : "Copilot"}
       </Button>
@@ -529,7 +529,7 @@ export default function SupportWidget() {
             )}
 
             {mode === "authenticated" && busy && streamingText && (
-              <div className="whitespace-pre-line rounded-lg border border-border bg-ink p-3 text-sm text-text">{streamingText}</div>
+              <div className="whitespace-pre-line break-words rounded-lg border border-border bg-ink p-3 text-sm text-text">{streamingText}</div>
             )}
             {busyNow && <p className="text-xs text-text-3" aria-live="polite">{(mode === "authenticated" ? stage : null) ?? "Working…"}</p>}
             {errorNow && <p className="text-xs text-danger">{errorNow}. Please try again.</p>}

@@ -86,7 +86,7 @@ export default function ListingDetailView({
           </div>
           {isDemoTestedUtility(listing) && <p className="text-xs text-text-3 mt-2 max-w-3xl">{DEMO_TESTED_HINT}</p>}
           <h1 className="text-3xl md:text-5xl font-bold mt-4">{listing.title}</h1>
-          <p className="text-text-2 mt-3 max-w-3xl whitespace-pre-line">{listing.description}</p>
+          <p className="text-text-2 mt-3 max-w-3xl whitespace-pre-line break-words">{listing.description}</p>
           <p className="text-xs text-text-3 mt-2">
             Listed by {listing.sellerName ?? "Unknown seller"} {listing.sellerIdentityVerified ? <span className="font-semibold text-emerald-400">· ✓ Identity verified</span> : <span className="text-text-3/60">· seller-provided identity</span>}
           </p>
@@ -121,7 +121,7 @@ export default function ListingDetailView({
 
       <section className="px-6 pb-24">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
+          <div className="min-w-0 lg:col-span-2 space-y-6">
             <TrustStateSection trustInfo={listing.trustInfo} validation={listing.validation} />
             <EvidenceSection evidence={listing.evidence} />
             <ValidationSection validation={listing.validation} />
@@ -129,7 +129,7 @@ export default function ListingDetailView({
             <HistorySection history={listing.history} />
             <VersionSection versionId={listing.versionId} tradingSystemId={listing.tradingSystemId} />
           </div>
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <PurchaseCTA listingId={listing.id} pricing={listing.pricing} releaseId={listing.releaseId} />
             <AskOnWhatsApp title={listing.title} />
             <RiskDisclosure />

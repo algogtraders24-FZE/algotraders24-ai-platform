@@ -223,7 +223,7 @@ export default function ResultsView({ r, ownerNote, actions, visibility }: { r: 
         </Panel>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <Panel title="Is it skill or luck?">
           {r.edge ? (
             <>

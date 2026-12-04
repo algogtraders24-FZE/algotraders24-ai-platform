@@ -137,7 +137,7 @@ export default function SupportAssistantPage() {
                 <li key={t.runId} className="space-y-1 text-sm">
                   <p className="rounded-control bg-ink-3 px-3 py-2 text-text">{t.question}</p>
                   {t.answer ? (
-                    <p className="whitespace-pre-line rounded-control border border-border bg-ink px-3 py-2 text-text-2">{t.answer}</p>
+                    <p className="whitespace-pre-line break-words rounded-control border border-border bg-ink px-3 py-2 text-text-2">{t.answer}</p>
                   ) : (
                     <p className="px-1 text-xs text-text-3">{t.escalate ? "This was handed to our team." : "No written answer was saved for this turn."}</p>
                   )}
@@ -198,7 +198,7 @@ export default function SupportAssistantPage() {
               Ask Copilot
             </Button>
             {busy && streamingText && (
-              <div className="whitespace-pre-line rounded-control border border-border bg-ink p-3 text-sm text-text">{streamingText}</div>
+              <div className="whitespace-pre-line break-words rounded-control border border-border bg-ink p-3 text-sm text-text">{streamingText}</div>
             )}
             {busy && stage && <p className="text-xs text-text-3" aria-live="polite">{stage}</p>}
             {!obs?.run && !busy && !handoff && (
@@ -244,7 +244,7 @@ export default function SupportAssistantPage() {
                 )}
 
                 {out.composedAnswer && (
-                  <div className="whitespace-pre-line rounded-control border border-border bg-ink p-3 text-sm text-text">{out.composedAnswer}</div>
+                  <div className="whitespace-pre-line break-words rounded-control border border-border bg-ink p-3 text-sm text-text">{out.composedAnswer}</div>
                 )}
 
                 {citedPassages.length > 0 && (

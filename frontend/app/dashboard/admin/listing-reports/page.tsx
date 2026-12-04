@@ -67,7 +67,7 @@ export default function AdminListingReportsPage() {
                 {g.reports.map((r) => (
                   <li key={r.id} className="rounded-md bg-ink-3 p-2">
                     <span className="font-medium text-text">{reasonLabel(r.reason)}</span> <span className="text-xs text-text-3">{r.createdAt.slice(0, 10)}</span>
-                    <p className="whitespace-pre-line text-text-2">{r.details}</p>
+                    <p className="whitespace-pre-line break-words text-text-2">{r.details}</p>
                   </li>
                 ))}
               </ul>

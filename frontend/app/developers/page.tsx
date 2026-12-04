@@ -64,7 +64,7 @@ export default function DevelopersPage() {
                 , then create a token (shown once; expires in 90 days).
               </li>
               <li>
-                Use the endpoint <code className="rounded bg-ink px-1.5 py-0.5 text-xs">{MCP_ENDPOINT}</code>. Use the <b>www</b> address: the bare domain redirects, and clients drop the
+                Use the endpoint <code className="rounded bg-ink px-1.5 py-0.5 text-xs break-all">{MCP_ENDPOINT}</code>. Use the <b>www</b> address: the bare domain redirects, and clients drop the
                 Authorization header on a redirect.
               </li>
               <li>Add it to your client and replace YOUR_TOKEN with your token:</li>
@@ -111,11 +111,11 @@ export default function DevelopersPage() {
           <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Public JSON: Live Results</h2>
           <Card padding="lg">
             <p className="text-sm leading-6 text-text-2">
-              <code className="rounded bg-ink px-1.5 py-0.5 text-xs">GET {PUBLIC_RESULTS_ENDPOINT}</code> returns a compact summary of every public Live Results page. No sign-in, CORS is open,
+              <code className="rounded bg-ink px-1.5 py-0.5 text-xs break-all">GET {PUBLIC_RESULTS_ENDPOINT}</code> returns a compact summary of every public Live Results page. No sign-in, CORS is open,
               responses are cached for about five minutes and requests are rate-limited per client (HTTP 429 with a Retry-After header).
             </p>
             <p className="mt-3 text-sm leading-6 text-text-2">
-              The response is <code className="rounded bg-ink px-1.5 py-0.5 text-xs">{`{ status, data: { generatedAt, source, disclaimer, pages } }`}</code>. Figures are terminal-reported, not verified
+              The response is <code className="rounded bg-ink px-1.5 py-0.5 text-xs break-all">{`{ status, data: { generatedAt, source, disclaimer, pages } }`}</code>. Figures are terminal-reported, not verified
               by a broker, and shown as percentages only. There is no ranking by gain on purpose. Fields can be added over time.
             </p>
             <ul className="mt-4 space-y-2 text-sm leading-6 text-text-2">

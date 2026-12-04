@@ -125,6 +125,12 @@ function toFiniteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
+// Strip binary floating-point noise (1.0820400000000001 -> 1.08204) without
+// forcing a fixed decimal count; same rule as twelve-data.provider.ts's fmt().
+function fmtPrice(n: number): string {
+  return Number.parseFloat(n.toPrecision(12)).toString();
+}
+
 export class Mt5Provider implements MarketDataProvider, SnapshotProvider, TimeSeriesProvider {
   readonly name = PROVIDER_NAME;
   private readonly env: Mt5BridgeEnv | null;
@@ -244,7 +250,7 @@ export class Mt5Provider implements MarketDataProvider, SnapshotProvider, TimeSe
     const price = quote.last && quote.last > 0 ? quote.last : (quote.bid + quote.ask) / 2;
 
     const evidence: MarketEvidenceItem[] = [
-      { claim: `Spot price: ${price} ${spec.quoteCurrency} (live MT5 bid/ask: ${quote.bid}/${quote.ask})`, source: PROVIDER_NAME, asOf: quote.providerTimestamp },
+      { claim: `Spot price: ${fmtPrice(price)} ${spec.quoteCurrency} (live MT5 bid/ask: ${fmtPrice(quote.bid)}/${fmtPrice(quote.ask)})`, source: PROVIDER_NAME, asOf: quote.providerTimestamp },
     ];
 
     return { symbol: request.symbol, provider: PROVIDER_NAME, retrievedAt, evidence };
