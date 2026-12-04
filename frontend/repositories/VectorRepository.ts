@@ -51,6 +51,9 @@ export interface VectorSearchParams {
 export interface IVectorRepository {
   storeEmbedding(chunkId: string, embedding: number[]): Promise<void>;
   searchSimilar(params: VectorSearchParams): Promise<VectorSearchResult[]>;
+  /** CS2.1 keyword lane (scoped only). Optional so other implementations
+   *  are unaffected; callers must fall back to vector-only without it. */
+  searchKeyword?(params: VectorSearchParams & { terms: string[] }): Promise<VectorSearchResult[]>;
 }
 
 export class PrismaVectorRepository implements IVectorRepository {
@@ -185,52 +188,7 @@ export class PrismaVectorRepository implements IVectorRepository {
       // an ineligible row can never even reach the ranking layer. The
       // KnowledgeService re-checks eligibility on hydration too (cache
       // path), but this is the structural gate.
-      const scopes = params.scopes!.map((s) => this.validateId(s, "scope"));
-      const visibilities = (params.visibilities ?? []).map((v) =>
-        this.validateId(v, "visibility"),
-      );
-      const conditions: string[] = [
-        `kc."deletedAt" IS NULL`,
-        `kc."embedding" IS NOT NULL`,
-        `k."deletedAt" IS NULL`,
-        `k."supersededById" IS NULL`,
-        `(k."expiresAt" IS NULL OR k."expiresAt" > now())`,
-      ];
-      let n = 2;
-
-      const scopesParam = `$${n}`;
-      args.push(scopes);
-      n += 1;
-
-      // Verified-knowledge branch: active + in-scope + (visibility unset OR in-list).
-      let verifiedBranch =
-        `(k."scope"::text = ANY(${scopesParam}) ` +
-        `AND k."lifecycleStatus" = 'active'`;
-      if (visibilities.length > 0) {
-        verifiedBranch += ` AND k."visibility"::text = ANY($${n})`;
-        args.push(visibilities);
-        n += 1;
-      }
-      verifiedBranch += `)`;
-
-      // Own private-knowledge branch: the caller's own scope = 'user' rows.
-      let ownBranch = "";
-      if (params.includeUserScope && params.callerUserId) {
-        const uId = this.validateId(params.callerUserId, "callerUserId");
-        ownBranch =
-          ` OR (k."scope"::text = 'user' AND k."userId" = $${n} ` +
-          `AND (k."lifecycleStatus" IS NULL OR k."lifecycleStatus" = 'active'))`;
-        args.push(uId);
-        n += 1;
-      }
-      conditions.push(`(${verifiedBranch}${ownBranch})`);
-
-      if (params.knowledgeId !== undefined) {
-        const kId = this.validateId(params.knowledgeId, "knowledgeId");
-        conditions.push(`kc."knowledgeId" = $${n}`);
-        args.push(kId);
-        n += 1;
-      }
+      const { conditions } = this.eligibilityConditions(params, args, 2);
 
       sql =
         `SELECT kc."id", kc."knowledgeId", kc."userId", kc."content", kc."chunkIndex", ` +
@@ -261,6 +219,127 @@ export class PrismaVectorRepository implements IVectorRepository {
       }));
     } catch (error) {
       throw this.translate("searchSimilar", error);
+    }
+  }
+
+  // Sprint K1 eligibility predicate (INV-1), shared by the vector lane
+  // (searchSimilar, scoped path) and the CS2.1 keyword lane (searchKeyword)
+  // so the two can never drift. Pushes bound values onto `args` starting at
+  // placeholder $start. The SQL text it produces for searchSimilar is
+  // byte-identical to the pre-CS2.1 inline version.
+  private eligibilityConditions(
+    params: Pick<
+      VectorSearchParams,
+      "scopes" | "visibilities" | "includeUserScope" | "callerUserId" | "knowledgeId"
+    >,
+    args: unknown[],
+    start: number,
+  ): { conditions: string[] } {
+    const scopes = (params.scopes ?? []).map((s) => this.validateId(s, "scope"));
+    if (scopes.length === 0) throw this.invalid("scopes must be a non-empty array");
+    const visibilities = (params.visibilities ?? []).map((v) =>
+      this.validateId(v, "visibility"),
+    );
+    const conditions: string[] = [
+      `kc."deletedAt" IS NULL`,
+      `kc."embedding" IS NOT NULL`,
+      `k."deletedAt" IS NULL`,
+      `k."supersededById" IS NULL`,
+      `(k."expiresAt" IS NULL OR k."expiresAt" > now())`,
+    ];
+    let n = start;
+
+    const scopesParam = `$${n}`;
+    args.push(scopes);
+    n += 1;
+
+    // Verified-knowledge branch: active + in-scope + (visibility unset OR in-list).
+    let verifiedBranch =
+      `(k."scope"::text = ANY(${scopesParam}) ` +
+      `AND k."lifecycleStatus" = 'active'`;
+    if (visibilities.length > 0) {
+      verifiedBranch += ` AND k."visibility"::text = ANY($${n})`;
+      args.push(visibilities);
+      n += 1;
+    }
+    verifiedBranch += `)`;
+
+    // Own private-knowledge branch: the caller's own scope = 'user' rows.
+    let ownBranch = "";
+    if (params.includeUserScope && params.callerUserId) {
+      const uId = this.validateId(params.callerUserId, "callerUserId");
+      ownBranch =
+        ` OR (k."scope"::text = 'user' AND k."userId" = $${n} ` +
+        `AND (k."lifecycleStatus" IS NULL OR k."lifecycleStatus" = 'active'))`;
+      args.push(uId);
+      n += 1;
+    }
+    conditions.push(`(${verifiedBranch}${ownBranch})`);
+
+    if (params.knowledgeId !== undefined) {
+      const kId = this.validateId(params.knowledgeId, "knowledgeId");
+      conditions.push(`kc."knowledgeId" = $${n}`);
+      args.push(kId);
+      n += 1;
+    }
+    return { conditions };
+  }
+
+  // ── CS2.1 — keyword (full-text) lane for hybrid retrieval. ───────────
+  // Matches `terms` against the generated "contentTsv" column (migration
+  // 20261204120000_add_knowledge_chunk_fts) under the SAME eligibility
+  // predicate as searchSimilar, and also returns each hit's cosine
+  // similarity to `embedding`, so callers can fuse both lanes on one scale.
+  // Terms are reduced to [a-z0-9] tokens and OR-ed; the tsquery string is a
+  // bound parameter, never interpolated. Scoped-only: `scopes` is required.
+  // Throws (translated) if the column does not exist yet - callers treat
+  // that as "keyword lane unavailable" and fall back to vector-only.
+  async searchKeyword(
+    params: VectorSearchParams & { terms: string[] },
+  ): Promise<VectorSearchResult[]> {
+    const vec = this.validateEmbedding(params.embedding);
+    const topK = this.validateTopK(params.topK);
+    const tokens = [
+      ...new Set(
+        (params.terms ?? [])
+          .map((t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, ""))
+          .filter((t) => t.length > 0 && t.length <= 64),
+      ),
+    ].slice(0, 16);
+    if (tokens.length === 0) return [];
+
+    const args: unknown[] = [this.toVectorLiteral(vec), tokens.join(" | ")];
+    const { conditions } = this.eligibilityConditions(params, args, 3);
+    conditions.push(`kc."contentTsv" @@ to_tsquery('english', $2)`);
+
+    const sql =
+      `SELECT kc."id", kc."knowledgeId", kc."userId", kc."content", kc."chunkIndex", ` +
+      `1 - (kc."embedding" <=> $1::vector) AS "similarity" ` +
+      `FROM "KnowledgeChunk" kc ` +
+      `JOIN "Knowledge" k ON k."id" = kc."knowledgeId" ` +
+      `WHERE ${conditions.join(" AND ")} ` +
+      `ORDER BY ts_rank_cd(kc."contentTsv", to_tsquery('english', $2)) DESC, kc."id" ` +
+      `LIMIT ${topK}`;
+
+    try {
+      const rows = (await prisma.$queryRawUnsafe(sql, ...args)) as Array<{
+        id: string;
+        knowledgeId: string;
+        userId: string;
+        content: string;
+        chunkIndex: number;
+        similarity: number;
+      }>;
+      return rows.map((r) => ({
+        chunkId: r.id,
+        knowledgeId: r.knowledgeId,
+        userId: r.userId,
+        content: r.content,
+        chunkIndex: r.chunkIndex,
+        similarity: Number(r.similarity),
+      }));
+    } catch (error) {
+      throw this.translate("searchKeyword", error);
     }
   }
 }
