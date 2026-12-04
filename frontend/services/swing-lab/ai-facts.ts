@@ -37,7 +37,7 @@ export function swingPlanFacts(label: string, input: PlanInput, plan: PlanResult
     `Account ${input.account.toFixed(2)} USD, risk ${input.riskPct.toFixed(2)}% per trade, so the risk if stopped is ${plan.riskAmount.toFixed(2)} USD.`,
     `Stop is ${plan.stopDistancePct.toFixed(2)}% from the entry. Size ${plan.units.toFixed(2)} units, notional ${plan.notional.toFixed(0)} USD, leverage ${plan.leverage.toFixed(2)}x.`,
     plan.stopAtr !== null ? `Stop distance is ${plan.stopAtr.toFixed(2)} ATR of the daily range (${plan.stopNote === "tight" ? "tight, a normal day can reach it" : plan.stopNote === "wide" ? "wide" : "inside a normal daily range"}).` : "",
-    plan.rMultiple !== null ? `Reward to risk is ${plan.rMultiple.toFixed(2)} R, ${(plan.rewardAmount ?? 0).toFixed(2)} USD if the target is hit; it breaks even at a ${(plan.breakEvenWinPct ?? 0).toFixed(0)}% win rate.` : "",
+    plan.rMultiple !== null ? `Reward to risk is ${plan.rMultiple.toFixed(2)} R, ${(plan.rewardAmount ?? 0).toFixed(2)} USD if the target is hit; to break even the target must be hit on ${(plan.breakEvenWinPct ?? 0).toFixed(0)}% of trades.` : "",
   ];
   if (row) parts.push(swingMarketFacts(label, row));
   return parts.filter(Boolean).join(" ");

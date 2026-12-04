@@ -43,6 +43,9 @@ export const POST = withContext(async (req, ctx) => {
     `Instrument: ${symbol}, timeframe ${timeframe}.`,
     hinglish ? "Write the answer in simple Hinglish: Hindi in Roman letters, with trading terms such as stop, target, support, resistance kept in English. Write every number exactly as in the facts, in digits." : "",
     "Use ONLY the measured facts below. Do not add any number that is not in the facts. Do not predict, promise or guarantee anything, do not quote a win rate or probability.",
+    "Do not introduce yourself; start with the market. Reply in the language of the question: a question in Hinglish gets a Hinglish answer.",
+    "Never write the words guarantee, guaranteed, pakka, sure shot or risk free, not even negated: they are blocked. If the trader asks for certainty or a sure profit, say that nothing in the markets is certain (Hinglish: market mein kuch bhi certain nahi hota) and that every plan can hit its stop.",
+    "If the facts give a break-even percentage, write it as the share of trades that must reach the target (for example \"the target must be hit on 25% of trades\"), never as a win rate.",
     "If the facts contain a plan, describe its entry, stop and target as an educational plan with its risk. If there is no plan, say why waiting is sensible. If the facts cannot answer the question, say so plainly.",
     question ? `Question: ${question}` : "",
     "Facts:",
@@ -54,7 +57,7 @@ export const POST = withContext(async (req, ctx) => {
     const text = cleanProse(res.content ?? "");
     if (text.length < 40) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "No usable analysis." }, ctx.requestId, 422, ctx.startedAt);
     if (containsForbiddenClaim(text)) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected by the platform's claim rules." }, ctx.requestId, 422, ctx.startedAt);
-    const check = numbersAreSupported(text, `${facts} ${question}`);
+    const check = numbersAreSupported(text, `${symbol} ${timeframe} ${facts} ${question}`);
     if (!check.ok) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected: it contained numbers that are not in the measured facts." }, ctx.requestId, 422, ctx.startedAt);
     return ApiResponse.success({ text, model: res.model }, ctx.requestId, 200, ctx.startedAt);
   } catch {
