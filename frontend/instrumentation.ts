@@ -57,3 +57,30 @@ export async function register() {
     );
   }
 }
+
+// Live error monitoring: Next.js calls this for every uncaught server error (page render, API route, server
+// action, proxy). Reported to services/monitoring/errorAlerts.ts, which logs it and alerts the team (email, and
+// Telegram when configured). Node runtime only: the alert path uses the database and Resend.
+export async function onRequestError(
+  error: unknown,
+  request: { path: string; method: string; headers: { [key: string]: string | string[] | undefined } },
+  context: { routerKind: string; routePath: string; routeType: string },
+): Promise<void> {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  try {
+    const [{ buildReport }, { reportError }] = await Promise.all([import("@/lib/monitoring/errorReport"), import("@/services/monitoring/errorAlerts")]);
+    const ua = request.headers["user-agent"];
+    await reportError(
+      buildReport({
+        source: "server",
+        error,
+        path: request.path,
+        method: request.method,
+        kind: `${context.routeType} ${context.routePath}`,
+        userAgent: Array.isArray(ua) ? ua[0] : ua,
+      }),
+    );
+  } catch {
+    /* monitoring must never break a request */
+  }
+}

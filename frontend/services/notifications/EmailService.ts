@@ -705,3 +705,44 @@ export async function sendCreditsExhaustedEmail(params: {
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
+
+// Live error monitoring (services/monitoring/errorAlerts.ts): a site error a user just hit, sent to the team before
+// anyone has to report it. Repeats are already grouped and throttled by the caller; the hourly dedupeKey also stops
+// several server instances from all emailing the same error in the same hour.
+export async function sendErrorAlertEmail(params: {
+  fingerprint: string;
+  source: "server" | "client";
+  message: string;
+  path?: string;
+  method?: string;
+  kind?: string;
+  digest?: string;
+  stack?: string;
+  suppressed: number;
+  environment: string;
+}): Promise<void> {
+  const dedupeKey = `${params.fingerprint}:${new Date().toISOString().slice(0, 13)}`;
+  if (await wasEmailAlreadySent("error_alert", dedupeKey)) return;
+  const where = params.source === "server" ? "Server" : "Browser";
+  const rows: [string, string][] = [
+    ["Where", `${where}${params.kind ? ` (${escapeHtml(params.kind)})` : ""}`],
+    ["Page / API", escapeHtml(`${params.method ? params.method + " " : ""}${params.path ?? "unknown"}`)],
+    ["Environment", escapeHtml(params.environment)],
+    ["Error ID", `<span style="font-family: monospace; font-size: 11px;">${escapeHtml(params.fingerprint)}</span>`],
+  ];
+  if (params.digest) rows.push(["Reference shown to user", `<span style="font-family: monospace; font-size: 11px;">${escapeHtml(params.digest)}</span>`]);
+  if (params.suppressed > 0) rows.push(["Repeats since last alert", String(params.suppressed)]);
+  const html = renderLayout({
+    title: "Live site error",
+    titleColor: "#b91c1c",
+    maxWidth: 640,
+    bodyHtml: `
+      <p>A user just hit this error on the live site. The same error will not alert again for 30 minutes.</p>
+      ${detailTable(rows)}
+      <p style="color: #666; font-size: 13px;">Error: <code style="background: #f3f4f6; padding: 2px 6px; border-radius: 4px;">${escapeHtml(params.message)}</code></p>
+      ${params.stack ? `<pre style="background: #f3f4f6; padding: 10px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; word-break: break-all;">${escapeHtml(params.stack)}</pre>` : ""}
+    `,
+    footerHtml: "",
+  });
+  await dispatch({ type: "error_alert", to: OPS_ALERT_ADDRESS, subject: `[SITE ERROR] ${params.message.slice(0, 90)}`, html, dedupeKey });
+}
