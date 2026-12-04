@@ -166,6 +166,7 @@
     "validate:agent-strategy-research": "node --env-file=.env.local --env-file=.env node_modules/tsx/dist/cli.mjs scripts/validate-agent-strategy-research.ts",
     "validate:agent-support": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-agent-support.ts",
     "validate:support-hybrid": "tsx --conditions=react-server scripts/validate-support-hybrid.ts",
+    "validate:support-kb-docs": "tsx scripts/validate-support-kb-docs.ts",
     "eval:support-hybrid": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/eval-support-hybrid.ts",
     "validate:support-p1": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-support-p1.ts",
     "validate:support-phase-a": "tsx --conditions=react-server --env-file=.env.local --env-file=.env scripts/validate-support-phase-a.ts",

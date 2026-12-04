@@ -15,6 +15,7 @@ export type AuditAction =
   | "subscription.canceled"
   | "subscription.reactivated"
   | "knowledge.deleted"
+  | "knowledge.support_published"
   // AT24 Live Results moderation (take a page down / delete it).
   | "live_results.page_made_private"
   | "live_results.page_deleted"
