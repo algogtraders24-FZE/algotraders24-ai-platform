@@ -43,7 +43,7 @@ export default function MarketToolsGuidePage() {
         <ul className="list-disc space-y-1 pl-5">
           <li><b className="text-text">A number shows &quot;not available&quot;</b>: the data source had nothing reliable for that moment. AT24 does not fill gaps with guesses; try again later.</li>
           <li><b className="text-text">Alerts say &quot;not switched on yet&quot;</b>: Telegram alerts are not enabled yet, or your Telegram is not linked.</li>
-          <li>Still stuck? Ask AT24 Copilot (Account menu) or choose Talk to a human.</li>
+          <li>Still stuck? Ask AT24 Support (Account menu) or choose Talk to a human.</li>
         </ul>
         <p className="text-xs text-text-3">Market context only. Not investment advice.</p>
       </GuideSection>

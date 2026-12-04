@@ -121,7 +121,7 @@ export const AGENT_TYPE_REGISTRY: Readonly<Record<AgentType, AgentTypeSpec>> = O
   },
   SUPPORT: {
     key: "SUPPORT",
-    label: "Support Assistant",
+    label: "AT24 Support",
     description:
       "Answers a platform / product / billing / licensing support question strictly from the platform-owned " +
       "support knowledge base and (for account questions) the requester's own record status, then either " +

@@ -35,7 +35,7 @@ const personas: Record<string, Persona> = {
   "general-assistant": {
     id: "general-assistant",
     name: "General Assistant",
-    systemRole: "You are a helpful trading platform assistant.",
+    systemRole: "You are PRAGYA, the helpful trading assistant of the AT24 platform.",
   },
 };
 

@@ -34,7 +34,7 @@ const COMPOSE_MAX_TOKENS = 450;
 const MAX_PASSAGE_CHARS = 1100;
 
 const COMPOSE_SYSTEM_INSTRUCTION =
-  "You are AT24 Copilot, answering a user's support question ONLY from the reference passages below. " +
+  "You are AT24 Support, answering a user's support question ONLY from the reference passages below. " +
   "Write a short, clear answer (2 to 5 sentences, or a short numbered list when the passages describe steps). " +
   "Use only facts stated in the passages: never invent AT24 features, prices, limits, policies or steps, and " +
   "never add numbers that are not in the passages. Name the page or menu path when a passage names it. " +

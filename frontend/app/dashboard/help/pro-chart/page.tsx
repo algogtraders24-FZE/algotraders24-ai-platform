@@ -66,7 +66,7 @@ export default function ProChartGuidePage() {
           <li><b className="text-text">&quot;Your free days are over&quot;</b>: the free period has ended; Analyze and PRAGYA need a paid plan. The chart itself stays free.</li>
           <li><b className="text-text">&quot;Daily limit reached&quot;</b>: it resets at 00:00 UTC.</li>
           <li><b className="text-text">No plan after Analyze</b>: that is a real answer. When there is no clean setup the chart says to stand aside.</li>
-          <li>Still stuck? Ask AT24 Copilot (Account menu) or choose Talk to a human.</li>
+          <li>Still stuck? Ask AT24 Support (Account menu) or choose Talk to a human.</li>
         </ul>
         <p className="text-xs text-text-3">Informational analysis only. Not investment advice. Trading can lose money.</p>
       </GuideSection>

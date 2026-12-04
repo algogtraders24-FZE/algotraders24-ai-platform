@@ -207,7 +207,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
           // the sprint's "contextual Copilot" concept. Nested rather than
           // given its own Intelligence slot, per the explicit instruction
           // not to duplicate Copilot as a separate permanent nav item.
-          { label: "Trading Copilot", href: "/dashboard/trading-copilot" },
+          { label: "Ask PRAGYA", href: "/dashboard/trading-copilot" },
           // The RAG document store the Assistant is grounded on.
           { label: "Knowledge Base", href: "/dashboard/knowledge" },
         ],
@@ -296,7 +296,7 @@ export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
       // Support Agent is strictly separate - CS1.2 D1). Its own route
       // (app/dashboard/support/page.tsx), backed by the same framework
       // runs API with agentType SUPPORT.
-      { label: "AT24 Copilot", href: "/dashboard/support", icon: LifeBuoy },
+      { label: "AT24 Support", href: "/dashboard/support", icon: LifeBuoy },
       // In-app how-to guides (Edge Analyzer, AI Tools). Static pages under
       // app/dashboard/help/, linked from the feature pages themselves too.
       { label: "How-to guides", href: "/dashboard/help", icon: BookOpen },

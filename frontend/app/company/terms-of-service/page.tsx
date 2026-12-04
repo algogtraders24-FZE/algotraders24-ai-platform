@@ -19,14 +19,14 @@ export default function TermsOfServicePage() {
         {
           heading: "The platform",
           body: [
-            "Algotraders24 AI provides an AI-driven market intelligence and trading-education platform (AI Assistant, Market Intelligence, Quant Lite strategy building, Trading Copilot, and related tools), and a marketplace where independent sellers list trading algorithms, indicators, and bots (“products”) for purchase.",
+            "Algotraders24 AI provides an AI-driven market intelligence and trading-education platform (AI Assistant, Market Intelligence, Quant Lite strategy building, PRAGYA, and related tools), and a marketplace where independent sellers list trading algorithms, indicators, and bots (“products”) for purchase.",
             "We are a technology and marketplace platform — we are not a broker, not an investment adviser, and do not manage client funds or execute trades on your behalf.",
           ],
         },
         {
           heading: "No investment advice, no profitability guarantee",
           body: [
-            "Nothing on this platform — AI Assistant output, Market Intelligence analysis, Trading Copilot suggestions, or any marketplace product listing — is financial, investment, or trading advice. It is provided for informational and educational purposes only.",
+            "Nothing on this platform — AI Assistant output, Market Intelligence analysis, PRAGYA suggestions, or any marketplace product listing — is financial, investment, or trading advice. It is provided for informational and educational purposes only.",
             "Trading financial instruments carries substantial risk, including the risk of losing your entire investment. Past or backtested performance, whether from our platform or a marketplace seller's own claims, does not guarantee future results.",
             "You are solely responsible for your own trading decisions and for evaluating any product, analysis, or strategy before acting on it.",
           ],

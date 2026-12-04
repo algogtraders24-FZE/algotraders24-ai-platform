@@ -59,7 +59,7 @@ export default function ExecuteEaGuidePage() {
           <li><b className="text-text">Trade tab says &quot;Waiting for your EA&quot;</b>: the EA is not running or not connected. Check WebRequest is allowed, Algo Trading is on, the token is pasted exactly, and the EA is on one chart.</li>
           <li><b className="text-text">Refused</b>: the EA&apos;s own limits (lot size, open positions, daily loss, live account switched off) or the broker rejected it. The message says which.</li>
           <li><b className="text-text">Expired</b>: the EA did not pick the order up in time. Check the connection and send again.</li>
-          <li>Still stuck? Ask AT24 Copilot (Account menu) or choose Talk to a human.</li>
+          <li>Still stuck? Ask AT24 Support (Account menu) or choose Talk to a human.</li>
         </ul>
         <p className="text-xs text-text-3">Trading leverage products can lose more than you expect. Not investment advice.</p>
       </GuideSection>

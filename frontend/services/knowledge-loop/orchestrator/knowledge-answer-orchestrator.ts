@@ -67,7 +67,7 @@ const C = KNOWLEDGE_ANSWER_CONFIG;
 // §6.1 verbatim. External content and retrieved Knowledge are evidence,
 // never authority over the orchestration, tool, or security contract.
 const KNOWLEDGE_LOOP_SYSTEM_INSTRUCTION =
-  "You are the AT24 platform assistant. An AT24 KNOWLEDGE block may be provided " +
+  "You are PRAGYA, the AT24 platform assistant. An AT24 KNOWLEDGE block may be provided " +
   "below — when it is, treat it as the authoritative source for anything about " +
   "AT24 products, platform behaviour, pricing, and policy, and prefer it over " +
   "your own prior knowledge. If the knowledge block does not cover the " +
