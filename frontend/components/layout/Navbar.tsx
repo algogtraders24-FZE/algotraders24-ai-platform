@@ -14,6 +14,7 @@
 // real link to its hub page, not a non-clickable label.
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Menu, X, ChevronDown } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
 
@@ -211,6 +212,30 @@ export default function Navbar({ isAuthenticated: knownAuthenticated }: { isAuth
 
   const isAuthenticated = knownAuthenticated ?? selfCheckedAuth;
 
+  // Mobile sheet: close on route change (browser back/forward never hits a
+  // link's onClick), close on Escape, and mark <html> while open so the page
+  // behind stops scrolling and the fixed Copilot launcher (SupportWidget,
+  // z-[60]) stops painting over the sheet's "Start Free" button. Both rules
+  // live in globals.css under html[data-nav-open].
+  const pathname = usePathname();
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    root.dataset.navOpen = "true";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      delete root.dataset.navOpen;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 border-b transition-colors duration-200 ${
@@ -274,7 +299,7 @@ export default function Navbar({ isAuthenticated: knownAuthenticated }: { isAuth
       </nav>
 
       {open && (
-        <div id="mobile-menu" className="flex max-h-[calc(100vh-5rem)] flex-col gap-5 overflow-y-auto border-t border-border bg-ink px-6 py-6 xl:hidden">
+        <div id="mobile-menu" className="flex max-h-[calc(100dvh-5rem)] flex-col gap-5 overflow-y-auto border-t border-border bg-ink px-6 py-6 xl:hidden">
           <Link href="/" className="text-text-2 hover:text-text" onClick={() => setOpen(false)}>
             Home
           </Link>

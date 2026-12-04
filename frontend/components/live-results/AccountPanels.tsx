@@ -169,7 +169,7 @@ export function MonthlyAnalytics({ months, daily, currency }: {
   const picked = months.find((m) => m.month === sel) ?? null;
   const days = sel ? daily.filter((d) => d.date.startsWith(sel)) : [];
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
       <div>
         <div className="flex h-48 items-end gap-4 overflow-x-auto px-2">
           {months.map((m) => (

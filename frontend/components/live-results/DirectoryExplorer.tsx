@@ -120,7 +120,7 @@ export default function DirectoryExplorer({ items, following, onFollowChange }: 
       )}
 
       {view.length === 0 && <Card><p className="text-sm text-text-2">No page matches these filters.</p></Card>}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         {view.map((p) => (
           <Card key={p.slug} className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">

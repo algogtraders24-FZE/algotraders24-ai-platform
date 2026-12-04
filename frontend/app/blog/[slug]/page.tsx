@@ -92,7 +92,7 @@ export default async function BlogArticlePage({
   return (
     <main className="min-h-screen bg-ink text-text">
       <Navbar />
-      <article className="mx-auto max-w-3xl px-6 pb-16 pt-32 md:pt-40">
+      <article className="mx-auto max-w-3xl break-words px-6 pb-16 pt-32 md:pt-40">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
         <script
           type="application/ld+json"
