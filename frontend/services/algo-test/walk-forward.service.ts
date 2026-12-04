@@ -444,16 +444,23 @@ export const walkForwardService = {
     if (!row) return null;
 
     const folds = await prisma.walkForwardFold.findMany({ where: { experimentId }, orderBy: { foldIndex: "asc" } });
-    const foldDetails: WalkForwardFoldDetailView[] = await Promise.all(
-      folds.map(async (fold): Promise<WalkForwardFoldDetailView> => {
-        // Same deterministic secondary ordering P4.9-A.4-T5 locked for
-        // OptimizationCandidate (createdAt asc, candidateHash asc) -
-        // reused verbatim, the same tie risk applies here (one
-        // transaction creates every candidate row for a fold).
-        const candidates = await prisma.walkForwardCandidate.findMany({ where: { foldId: fold.id }, orderBy: [{ createdAt: "asc" }, { candidateHash: "asc" }] });
-        return { ...toFoldView(fold), candidates: candidates.map(toCandidateView) };
-      }),
-    );
+    // One query for every fold's candidates (was one query per fold). Same
+    // deterministic ordering P4.9-A.4-T5 locked for OptimizationCandidate
+    // (createdAt asc, candidateHash asc); grouping by foldId keeps that order
+    // within each fold.
+    const candidateRows = folds.length
+      ? await prisma.walkForwardCandidate.findMany({ where: { foldId: { in: folds.map((f) => f.id) } }, orderBy: [{ createdAt: "asc" }, { candidateHash: "asc" }] })
+      : [];
+    const byFold = new Map<string, typeof candidateRows>();
+    for (const c of candidateRows) {
+      const list = byFold.get(c.foldId);
+      if (list) list.push(c);
+      else byFold.set(c.foldId, [c]);
+    }
+    const foldDetails: WalkForwardFoldDetailView[] = folds.map((fold) => ({
+      ...toFoldView(fold),
+      candidates: (byFold.get(fold.id) ?? []).map(toCandidateView),
+    }));
 
     return {
       ...toExperimentView(row),
