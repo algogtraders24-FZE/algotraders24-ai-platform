@@ -196,8 +196,9 @@ async function dbCheck() {
 
     await exec(`DROP INDEX IF EXISTS "KnowledgeChunk_contentTsv_gin_idx"`);
     await exec(`ALTER TABLE "KnowledgeChunk" DROP COLUMN IF EXISTS "contentTsv"`);
-    await assert.rejects(repo.searchKeyword({ ...base, terms: ["10018"] }));
-    console.log("  ok  before migration: keyword lane throws (core falls back to vector-only)");
+    const pre = await repo.searchKeyword({ ...base, terms: ["10018"], visibilities: ["public"] });
+    assert.deepEqual(pre.map((r) => r.chunkId), ["hyb-pub-c"]); // draft excluded, works without the column
+    console.log("  ok  before migration: keyword lane works on the fly (no column needed)");
     passed += 1;
 
     for (const stmt of migration.replace(/^\s*--.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean)) {
