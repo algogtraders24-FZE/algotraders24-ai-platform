@@ -15,6 +15,12 @@ import {
 } from "@/types/repository";
 
 const EMBEDDING_DIMENSIONS = 768;
+
+// CS2.1 keyword lane: the generated column, or the identical expression when
+// the column's migration has not been applied. null = not probed yet.
+const FTS_COLUMN = `kc."contentTsv"`;
+const FTS_EXPRESSION = `to_tsvector('english'::regconfig, coalesce(kc."content", ''))`;
+let ftsColumnAvailable: boolean | null = null;
 const MAX_TOP_K = 100;
 
 export interface VectorSearchResult {
@@ -292,8 +298,10 @@ export class PrismaVectorRepository implements IVectorRepository {
   // similarity to `embedding`, so callers can fuse both lanes on one scale.
   // Terms are reduced to [a-z0-9] tokens and OR-ed; the tsquery string is a
   // bound parameter, never interpolated. Scoped-only: `scopes` is required.
-  // Throws (translated) if the column does not exist yet - callers treat
-  // that as "keyword lane unavailable" and fall back to vector-only.
+  // If the column does not exist (migration not applied), it uses the same
+  // to_tsvector expression computed on the fly: identical matches, just no
+  // index. Fine for the support corpus; the migration only makes it faster.
+  // Any other failure throws (translated) and callers fall back to vector-only.
   async searchKeyword(
     params: VectorSearchParams & { terms: string[] },
   ): Promise<VectorSearchResult[]> {
@@ -310,19 +318,17 @@ export class PrismaVectorRepository implements IVectorRepository {
 
     const args: unknown[] = [this.toVectorLiteral(vec), tokens.join(" | ")];
     const { conditions } = this.eligibilityConditions(params, args, 3);
-    conditions.push(`kc."contentTsv" @@ to_tsquery('english', $2)`);
 
-    const sql =
-      `SELECT kc."id", kc."knowledgeId", kc."userId", kc."content", kc."chunkIndex", ` +
-      `1 - (kc."embedding" <=> $1::vector) AS "similarity" ` +
-      `FROM "KnowledgeChunk" kc ` +
-      `JOIN "Knowledge" k ON k."id" = kc."knowledgeId" ` +
-      `WHERE ${conditions.join(" AND ")} ` +
-      `ORDER BY ts_rank_cd(kc."contentTsv", to_tsquery('english', $2)) DESC, kc."id" ` +
-      `LIMIT ${topK}`;
-
-    try {
-      const rows = (await prisma.$queryRawUnsafe(sql, ...args)) as Array<{
+    const run = async (tsv: string) => {
+      const sql =
+        `SELECT kc."id", kc."knowledgeId", kc."userId", kc."content", kc."chunkIndex", ` +
+        `1 - (kc."embedding" <=> $1::vector) AS "similarity" ` +
+        `FROM "KnowledgeChunk" kc ` +
+        `JOIN "Knowledge" k ON k."id" = kc."knowledgeId" ` +
+        `WHERE ${[...conditions, `${tsv} @@ to_tsquery('english', $2)`].join(" AND ")} ` +
+        `ORDER BY ts_rank_cd(${tsv}, to_tsquery('english', $2)) DESC, kc."id" ` +
+        `LIMIT ${topK}`;
+      return (await prisma.$queryRawUnsafe(sql, ...args)) as Array<{
         id: string;
         knowledgeId: string;
         userId: string;
@@ -330,6 +336,22 @@ export class PrismaVectorRepository implements IVectorRepository {
         chunkIndex: number;
         similarity: number;
       }>;
+    };
+
+    try {
+      let rows;
+      if (ftsColumnAvailable !== false) {
+        try {
+          rows = await run(FTS_COLUMN);
+          ftsColumnAvailable = true;
+        } catch (error) {
+          if (ftsColumnAvailable === true) throw error;
+          // Column not there (migration not applied): remember, then use the
+          // identical expression computed on the fly (same results, no index).
+          ftsColumnAvailable = false;
+        }
+      }
+      if (rows === undefined) rows = await run(FTS_EXPRESSION);
       return rows.map((r) => ({
         chunkId: r.id,
         knowledgeId: r.knowledgeId,

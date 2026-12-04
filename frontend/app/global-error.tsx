@@ -8,6 +8,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "@/lib/monitoring/reportClientError";
 
 export default function GlobalError({
   error,
@@ -18,6 +19,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error("Unhandled root layout error:", error);
+    reportClientError(error, "root-error-boundary");
   }, [error]);
 
   return (

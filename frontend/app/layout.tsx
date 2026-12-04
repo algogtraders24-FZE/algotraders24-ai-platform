@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Urbanist } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import SupportWidget from "@/components/support/SupportWidget";
+import ClientErrorReporter from "@/components/monitoring/ClientErrorReporter";
 import { SOCIAL_URLS } from "@/config/social";
 import "./globals.css";
 
@@ -140,6 +141,7 @@ export default function RootLayout({
             available here) - the widget determines auth state itself via a
             non-authoritative session probe. */}
         <SupportWidget />
+        <ClientErrorReporter />
       </body>
     </html>
   );

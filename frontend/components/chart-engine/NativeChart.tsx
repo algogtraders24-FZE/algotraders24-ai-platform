@@ -32,8 +32,9 @@
 // (lib/chart-engine/indicators/*, sub-panel-renderer.ts, panel-layout.ts),
 // and a crosshair readout that includes volume + every active indicator's
 // real value at the hovered candle - never interpolated.
+import dynamic from "next/dynamic";
 import { ProModeBar, PlanOverlay, ProToolbarExtras } from "./ProModeBar";
-import { ProSidePanel, type ProTab } from "./ProSidePanel";
+import type { ProTab } from "./ProSidePanel";
 import ProTopBar from "./ProTopBar";
 import ProLeftRail from "./ProLeftRail";
 import { DrawingHistory } from "@/lib/chart-engine/drawing/history";
@@ -84,7 +85,7 @@ import ChartToolbar from "./ChartToolbar";
 import ChartHeader from "./ChartHeader";
 import MicrostructurePanel from "./MicrostructurePanel";
 import PaperTradingPanel, { type PaperTradingPanelHandle } from "./PaperTradingPanel";
-import AlgoTestPanel, { type AlgoTestPanelHandle, type AlgoTestChartOverlay } from "./AlgoTestPanel";
+import type { AlgoTestPanelHandle, AlgoTestChartOverlay } from "./AlgoTestPanel";
 // MT5 feature-parity Phase 1 - Drawing Tools (trend line, horizontal
 // line, rectangle). See docs/architecture/D2.7.11-native-chart-mt5-
 // feature-parity-roadmap.md for the full phased plan this belongs to.
@@ -112,6 +113,13 @@ import type { ChartTemplate } from "@/lib/chart-engine/templates/types";
 import Modal from "@/components/ui/Modal";
 import type { QuotaDecision } from "@/lib/access/chart-quota";
 import { applyLiveQuote, planFreshness, timeframeMs } from "@/lib/chart-engine/live-price";
+
+// Dashboard speed: the Strategy Tester (hidden until opened in the Pro layout) and the Pro right-hand panel
+// (chat, voice, trade, signal log) are the largest pieces of this file's bundle and neither draws the chart itself.
+// They load as their own files right after the chart is interactive instead of holding up the first paint.
+// Every caller of their imperative handles already uses `ref.current?.`, so a click before the file arrives is a no-op.
+const AlgoTestPanel = dynamic(() => import("./AlgoTestPanel"), { ssr: false });
+const ProSidePanel = dynamic(() => import("./ProSidePanel").then((m) => m.ProSidePanel), { ssr: false });
 
 const PRICE_AXIS_WIDTH = 74;
 const TIME_AXIS_HEIGHT = 22;
