@@ -7,7 +7,7 @@ import { ApiResponse } from "@/services/backend/ApiResponse";
 import { getUserOrNull } from "@/lib/auth/protectedRoute";
 import { GeminiProvider } from "@/lib/ai/providers/gemini.provider";
 import { chartQuotaService } from "@/services/chart/chart-quota.service";
-import { cleanProse, containsForbiddenClaim, numbersAreSupported } from "@/lib/ai/pragya-guard";
+import { asksForCertainty, cleanProse, containsForbiddenClaim, looksHinglish, numbersAreSupported } from "@/lib/ai/pragya-guard";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -20,8 +20,13 @@ export const POST = withContext(async (req, ctx) => {
   const symbol = typeof body.symbol === "string" ? body.symbol.slice(0, 24) : "";
   const timeframe = typeof body.timeframe === "string" ? body.timeframe.slice(0, 6) : "";
   const facts = typeof body.facts === "string" ? body.facts.slice(0, 2500) : "";
-  const hinglish = body.language === "hinglish";
   const question = typeof body.question === "string" ? body.question.trim().slice(0, 300) : "";
+  // the voice assistant sends its language; the typed chat does not, so a Hinglish question is detected from its words
+  const hinglish = body.language === "hinglish" || (body.language === undefined && looksHinglish(question));
+  // "is profit guaranteed?" is answered by a fixed sentence, not by the model: its own wording kept tripping the claim rules
+  const certaintyLine = question && asksForCertainty(question)
+    ? (hinglish ? "Market mein kuch bhi certain nahi hota, aur har plan apna stop hit kar sakta hai." : "Nothing in the markets is certain, and every plan can hit its stop.")
+    : "";
   if (!symbol || !timeframe || facts.length < 40) return ApiResponse.error({ code: "VALIDATION", message: "symbol, timeframe and facts are required." }, ctx.requestId, 400, ctx.startedAt);
   // free users: 30 days free then a paid plan; daily caps for everyone (lib/access/chart-quota.ts). Counted in the database, so it holds across serverless instances.
   const quota = await chartQuotaService.consume(user.profile.id, user.profile.role, "pragya_answer");
@@ -43,9 +48,10 @@ export const POST = withContext(async (req, ctx) => {
     `Instrument: ${symbol}, timeframe ${timeframe}.`,
     hinglish ? "Write the answer in simple Hinglish: Hindi in Roman letters, with trading terms such as stop, target, support, resistance kept in English. Write every number exactly as in the facts, in digits." : "",
     "Use ONLY the measured facts below. Do not add any number that is not in the facts. Do not predict, promise or guarantee anything, do not quote a win rate or probability.",
-    hinglish ? "" : "Write the answer in English, unless the question itself is written in Hinglish or Hindi; then answer in simple Hinglish.",
+    hinglish ? "" : "Write the answer in English.",
     "Do not introduce yourself; start with the market.",
-    "Never write the words guarantee, guaranteed, pakka, sure shot or risk free, not even negated: they are blocked. If the trader asks for certainty or a sure profit, say that nothing in the markets is certain and that every plan can hit its stop.",
+    "Never write the words guarantee, guaranteed, pakka, sure shot or risk free, not even negated: they are blocked. Never write a percentage that is not in the facts.",
+    certaintyLine ? `Your answer will be shown after this sentence: "${certaintyLine}" Do not repeat it and do not talk about certainty, guarantees or chances; continue with what the facts show and the plan's risk.` : "",
     "If the facts give a break-even percentage, write it as the share of trades that must reach the target (for example \"the target must be hit on 25% of trades\"), never as a win rate.",
     "If the facts contain a plan, describe its entry, stop and target as an educational plan with its risk. If there is no plan, say why waiting is sensible. If the facts cannot answer the question, say so plainly.",
     question ? `Question: ${question}` : "",
@@ -55,11 +61,12 @@ export const POST = withContext(async (req, ctx) => {
 
   try {
     const res = await new GeminiProvider().complete({ messages: [{ role: "user", content: prompt }], temperature: 0.3, maxTokens: 400 });
-    const text = cleanProse(res.content ?? "");
-    if (text.length < 40) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "No usable analysis." }, ctx.requestId, 422, ctx.startedAt);
-    if (containsForbiddenClaim(text)) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected by the platform's claim rules." }, ctx.requestId, 422, ctx.startedAt);
-    const check = numbersAreSupported(text, `${symbol} ${timeframe} ${facts} ${question}`);
-    if (!check.ok) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected: it contained numbers that are not in the measured facts." }, ctx.requestId, 422, ctx.startedAt);
+    const answer = cleanProse(res.content ?? "");
+    if (answer.length < 40) return await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "No usable analysis." }, ctx.requestId, 422, ctx.startedAt);
+    if (containsForbiddenClaim(answer)) return console.warn("[pragya] rejected: claim rules"), await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected by the platform's claim rules." }, ctx.requestId, 422, ctx.startedAt);
+    const check = numbersAreSupported(answer, `${symbol} ${timeframe} ${facts} ${question}`);
+    if (!check.ok) return console.warn("[pragya] rejected: unsupported numbers", check.unsupported), await giveBack(), ApiResponse.error({ code: "UNUSABLE", message: "Analysis rejected: it contained numbers that are not in the measured facts." }, ctx.requestId, 422, ctx.startedAt);
+    const text = certaintyLine ? `${certaintyLine} ${answer}` : answer;
     return ApiResponse.success({ text, model: res.model }, ctx.requestId, 200, ctx.startedAt);
   } catch {
     await giveBack();

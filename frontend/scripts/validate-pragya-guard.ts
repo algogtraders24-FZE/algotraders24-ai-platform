@@ -1,7 +1,7 @@
 // scripts/validate-pragya-guard.ts - PRAGYA answers are accepted only if they invent no number and make no promise.
 // Run: npx tsx scripts/validate-pragya-guard.ts
 import assert from "node:assert/strict";
-import { cleanProse, containsForbiddenClaim, extractNumbers, numbersAreSupported } from "../lib/ai/pragya-guard";
+import { asksForCertainty, looksHinglish, cleanProse, containsForbiddenClaim, extractNumbers, numbersAreSupported } from "../lib/ai/pragya-guard";
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void) {
@@ -57,6 +57,14 @@ test("plain educational Hinglish passes the claim check", () => {
 });
 test("the swing-lab break-even wording the prompt asks for passes the claim check", () => {
   assert.equal(containsForbiddenClaim("To break even, the target must be hit on 25% of trades."), false);
+});
+test("certainty questions are detected, ordinary ones are not", () => {
+  for (const q of ["Should I buy now? Is profit guaranteed?", "Kya ye trade pakka profit dega?", "Is this a sure shot?", "Is it 100% safe?"]) assert.equal(asksForCertainty(q), true, q);
+  for (const q of ["What is the trend?", "Where is the entry?", "Abhi entry kahan lu?"]) assert.equal(asksForCertainty(q), false, q);
+});
+test("Hinglish questions are detected, English ones are not", () => {
+  for (const q of ["Kya ye trade pakka profit dega?", "Abhi buy karna sahi hai?", "Entry kahan lu?", "यह ट्रेंड क्या है?"]) assert.equal(looksHinglish(q), true, q);
+  for (const q of ["Should I buy now? Is profit guaranteed?", "What is the trend?", "Where is a sensible entry area right now, with the stop and the target, and what is the risk?", "Which support and resistance levels matter right now?"]) assert.equal(looksHinglish(q), false, q);
 });
 test("cleanProse strips markdown and joins lines", () => {
   assert.equal(cleanProse("**Price** is above\nthe `EMA20`.\n\n# Next"), "Price is above the EMA20. Next");
