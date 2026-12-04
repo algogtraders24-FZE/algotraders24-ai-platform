@@ -68,6 +68,40 @@ export function extractDistinctiveTerms(query: string): string[] {
   return out;
 }
 
+// CS2.3 - very short questions ("refund", "forgot password", "cant login")
+// embed weakly against whole passages and fell below the answer threshold
+// although the right article exists. For a question of at most
+// SHORT_QUERY_MAX_WORDS words: (a) the embedded text gets a neutral
+// "Help with:" frame (measured on the live KB: "forgot password" 0 -> 0.64,
+// "banana recipe" stays unanswered), and (b) its content words also feed the
+// keyword lane, so a passage that names the topic gets the bounded boost.
+export const SHORT_QUERY_MAX_WORDS = 3;
+const STOPWORDS = new Set([
+  "the", "and", "for", "you", "your", "with", "what", "how", "why", "can", "are", "not", "does", "this",
+  "that", "from", "have", "has", "was", "will", "about", "kya", "hai", "kaise", "kare", "mera", "meri",
+]);
+
+/** Pure. True when the question is short enough for the CS2.3 handling. */
+export function isShortQuery(query: string): boolean {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.length <= SHORT_QUERY_MAX_WORDS;
+}
+
+/** Pure. Content words of a short question (empty for a longer one). */
+export function shortQueryTerms(query: string): string[] {
+  if (!isShortQuery(query)) return [];
+  const out: string[] = [];
+  for (const t of (query.toLowerCase().match(/[a-z0-9]+/g) ?? [])) {
+    if (t.length >= 3 && !STOPWORDS.has(t) && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+/** Pure. The text actually embedded for a question. */
+export function embeddingText(query: string): string {
+  return isShortQuery(query) ? `Help with: ${query.trim()}` : query;
+}
+
 /** Pure. Fraction (0..1) of `terms` present as whole tokens in `content`. */
 export function termMatchFraction(content: string, terms: readonly string[]): number {
   if (terms.length === 0) return 0;
@@ -160,7 +194,7 @@ export async function searchSupportKnowledge(
     ]);
 
     const embedder = new GeminiEmbeddingProvider();
-    const embedded = await embedder.embed({ text: query });
+    const embedded = await embedder.embed({ text: opts.hybrid === false ? query : embeddingText(query) });
     const repo = RepositoryFactory.vectors();
     const vectorRows = await repo.searchSimilar({
       embedding: embedded.embedding,
@@ -171,7 +205,10 @@ export async function searchSupportKnowledge(
     });
 
     // CS2.1 keyword lane - only when the question has an exact-term token.
-    const terms = opts.hybrid === false ? [] : extractDistinctiveTerms(query);
+    const terms =
+      opts.hybrid === false
+        ? []
+        : [...new Set([...extractDistinctiveTerms(query), ...shortQueryTerms(query)])].slice(0, 8);
     let keywordRows: typeof vectorRows = [];
     if (terms.length > 0 && repo.searchKeyword) {
       try {

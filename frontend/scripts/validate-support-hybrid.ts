@@ -22,6 +22,9 @@ import {
   fuseHybrid,
   KEYWORD_BOOST,
   SUPPORT_MIN_SIMILARITY,
+  isShortQuery,
+  shortQueryTerms,
+  embeddingText,
   type LaneRow,
 } from "@/services/agent-framework/tools/impl/support-knowledge-search.core";
 
@@ -52,6 +55,15 @@ check("term match is whole-token, case-insensitive", () => {
   assert.equal(termMatchFraction("Error 10018 means market closed", ["10018"]), 1);
   assert.equal(termMatchFraction("Error 100180", ["10018"]), 0);
   assert.equal(termMatchFraction("Connect MT5 terminal", ["mt5", "10018"]), 0.5);
+});
+
+check("short questions get content terms + a framed embedding; long ones unchanged", () => {
+  assert.deepEqual(shortQueryTerms("forgot password"), ["forgot", "password"]);
+  assert.deepEqual(shortQueryTerms("refund"), ["refund"]);
+  assert.deepEqual(shortQueryTerms("how do I reset my password?"), []);
+  assert.equal(embeddingText("cant login"), "Help with: cant login");
+  assert.equal(embeddingText("how do I see my invoices"), "how do I see my invoices");
+  assert.equal(isShortQuery("   "), false);
 });
 
 console.log("\n[2] fusion");
