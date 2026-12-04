@@ -280,35 +280,44 @@ async function main() {
   });
 
   console.log("real MCP SDK client (what Claude Desktop / Cursor speak)");
-  await check("SDK client connects, lists tools and calls one end-to-end via our handler", async () => {
-    const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
-    const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+  const { Client, StreamableHTTPClientTransport } = await import("@modelcontextprotocol/client");
+  function sdkClient(token: string, versionNegotiation?: { mode: "legacy" | { pin: "2026-07-28" } }) {
     const d = deps();
     const transport = new StreamableHTTPClientTransport(new URL("https://algotraders24.ai/api/mcp"), {
-      requestInit: { headers: { authorization: `Bearer ${good.raw}` } },
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
       fetch: (async (input: URL | RequestInfo, init?: RequestInit) => handleMcpHttpRequest(new Request(input as RequestInfo, init), d)) as typeof fetch,
     });
-    const client = new Client({ name: "validate-client", version: "0" }, { capabilities: {} });
-    await client.connect(transport);
-    const tools = await client.listTools();
-    assert.deepEqual(tools.tools.map((t) => t.name).sort(), ["risk_calculator", "strategy_library_search"]);
-    const out = await client.callTool({ name: "risk_calculator", arguments: { accountBalance: 10000, riskPercent: 2, entry: 100, stopLoss: 98, valuePerPricePerLot: 1 } });
-    const sc = out.structuredContent as { data: { lots: number; riskAmount: number } };
-    assert.equal(sc.data.riskAmount, 200);
-    assert.equal(sc.data.lots, 100);
-    await client.close();
-  });
-  await check("SDK client with a bad token cannot connect", async () => {
-    const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
-    const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
-    const d = deps();
-    const transport = new StreamableHTTPClientTransport(new URL("https://algotraders24.ai/api/mcp"), {
-      requestInit: { headers: { authorization: `Bearer ${MCP_TOKEN_PREFIX}nope` } },
-      fetch: (async (input: URL | RequestInfo, init?: RequestInit) => handleMcpHttpRequest(new Request(input as RequestInfo, init), d)) as typeof fetch,
+    const client = new Client({ name: "validate-client", version: "0" }, { capabilities: {}, ...(versionNegotiation ? { versionNegotiation } : {}) });
+    return { client, transport };
+  }
+  for (const [label, vn] of [
+    ["2025-era (initialize handshake)", { mode: "legacy" as const }],
+    ["2026-07-28 (stateless, no handshake)", { mode: { pin: "2026-07-28" as const } }],
+  ] as const) {
+    await check(`SDK client ${label} connects, lists tools and calls one end-to-end via our handler`, async () => {
+      const { client, transport } = sdkClient(good.raw, vn);
+      await client.connect(transport);
+      assert.equal(client.getProtocolEra(), vn.mode === "legacy" ? "legacy" : "modern");
+      const tools = await client.listTools();
+      assert.deepEqual(tools.tools.map((t) => t.name).sort(), ["risk_calculator", "strategy_library_search"]);
+      const out = await client.callTool({ name: "risk_calculator", arguments: { accountBalance: 10000, riskPercent: 2, entry: 100, stopLoss: 98, valuePerPricePerLot: 1 } });
+      const sc = out.structuredContent as { data: { lots: number; riskAmount: number } };
+      assert.equal(sc.data.riskAmount, 200);
+      assert.equal(sc.data.lots, 100);
+      await client.close();
     });
-    const client = new Client({ name: "validate-client", version: "0" }, { capabilities: {} });
-    await assert.rejects(() => client.connect(transport));
-    await client.close().catch(() => undefined);
+    await check(`SDK client ${label} with a bad token cannot connect`, async () => {
+      const { client, transport } = sdkClient(`${MCP_TOKEN_PREFIX}nope`, vn);
+      await assert.rejects(() => client.connect(transport));
+      await client.close().catch(() => undefined);
+    });
+  }
+  await check("2026-07-28 subscriptions/listen is refused (no held-open stream)", async () => {
+    const res = await handleMcpHttpRequest(rpc({ jsonrpc: "2.0", id: 9, method: "subscriptions/listen", params: {} }, bearer), deps());
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { error: { code: number }; id: number };
+    assert.equal(body.error.code, -32601);
+    assert.equal(body.id, 9);
   });
 
   console.log(`\nvalidate-mcp-server: ${passed} checks passed`);
