@@ -34,6 +34,7 @@
     "validate:pwa": "tsx scripts/validate-pwa.ts",
     "validate:live-results-directory": "tsx scripts/validate-live-results-directory.ts",
     "validate:public-read-limit": "tsx scripts/validate-public-read-limit.ts",
+    "validate:error-monitoring": "tsx scripts/validate-error-monitoring.ts",
     "validate:share-logo": "tsx scripts/validate-share-logo.ts",
     "validate:live-sync-v12": "tsx scripts/validate-live-sync-v12.ts",
     "validate:live-results-mcp": "tsx scripts/validate-live-results-mcp.ts",

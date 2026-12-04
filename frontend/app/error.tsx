@@ -8,6 +8,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "@/lib/monitoring/reportClientError";
 import Button from "@/components/ui/Button";
 import ButtonLink from "@/components/ui/ButtonLink";
 
@@ -20,6 +21,7 @@ export default function GlobalErrorBoundary({
 }) {
   useEffect(() => {
     console.error("Unhandled application error:", error);
+    reportClientError(error, "error-boundary");
   }, [error]);
 
   return (
