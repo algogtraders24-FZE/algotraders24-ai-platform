@@ -135,7 +135,7 @@ function HandoffPanel({
           {handoff.messages.map((m) => (
             <li
               key={m.id}
-              className={`rounded-lg p-2 text-sm ${m.authorType === "HUMAN" ? "border border-border bg-ink text-text-2" : "bg-ink-3 text-text"}`}
+              className={`whitespace-pre-line break-words rounded-lg p-2 text-sm ${m.authorType === "HUMAN" ? "border border-border bg-ink text-text-2" : "bg-ink-3 text-text"}`}
             >
               {m.content}
               <div className="mt-1 text-[10px] text-text-3">{m.authorType === "HUMAN" ? "Support team" : "You"}</div>
