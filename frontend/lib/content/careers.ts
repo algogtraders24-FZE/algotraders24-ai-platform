@@ -92,7 +92,7 @@ export const OPEN_ROLES: readonly OpenRole[] = [
     location: "Remote, based in India",
     pay: "USD 170 - 300 per month, depending on hours and experience; paid monthly in USD",
     responsibilities: [
-      "Answer support requests that our AI Copilot hands over to a person, by email and chat, clearly and kindly.",
+      "Answer support requests that our AT24 Support chat hands over to a person, by email and chat, clearly and kindly.",
       "Check identity-verification and marketplace-report queues, following written rules.",
       "Prepare payout and withdrawal requests for approval. Approval stays with the founders.",
       "Help new sellers list their products.",

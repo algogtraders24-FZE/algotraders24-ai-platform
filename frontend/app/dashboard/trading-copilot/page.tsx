@@ -85,7 +85,7 @@ export default function TradingCopilotPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Trading Copilot"
+        eyebrow="Ask PRAGYA"
         title="Real technical analysis"
         description={
           <>

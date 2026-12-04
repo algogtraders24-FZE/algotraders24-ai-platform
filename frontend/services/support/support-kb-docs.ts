@@ -128,13 +128,13 @@ export const DOCS: SeedDoc[] = [
       "major supported symbols work; the workspace lists which instruments are fully covered.",
   },
   {
-    title: "What AT24 Copilot can and cannot do",
+    title: "What AT24 Support can and cannot do",
     knowledgeType: "policy",
     visibility: "customer",
     category: "policies",
-    canonicalQuestion: "Can AT24 Copilot change my billing or cancel my subscription?",
+    canonicalQuestion: "Can AT24 Support change my billing or cancel my subscription?",
     body:
-      "AT24 Copilot is read-only. It can look up published support articles and the status of your " +
+      "AT24 Support is read-only. It can look up published support articles and the status of your " +
       "own plan, subscription, purchases and licenses, and it cites everything it tells you. It cannot cancel " +
       "or change a subscription, issue a refund, move a license activation, reset a password, or change any " +
       "account setting. When you ask for one of those, or when it has no answer, it hands the request to human " +
@@ -441,16 +441,16 @@ export const DOCS: SeedDoc[] = [
       "and are not trading advice.",
   },
   {
-    title: "Market Intelligence, Signals and the Trading Copilot",
+    title: "Market Intelligence, Signals and PRAGYA",
     knowledgeType: "product",
     visibility: "public",
     category: "products",
-    canonicalQuestion: "What do Market Intelligence, AI Signals and the Trading Copilot show, and are they trade signals?",
+    canonicalQuestion: "What do Market Intelligence, AI Signals and PRAGYA show, and are they trade signals?",
     body:
       "Market Intelligence runs an evidence-backed analysis of a market using live data: technical evidence, " +
       "macro and cross-asset drivers, the economic calendar, news and market structure, passed through a " +
       "deterministic reasoning, risk and confidence pipeline. The AI Signals page summarises the real market " +
-      "regime, macro alignment and data quality for the core markets. The Trading Copilot lets you pick a " +
+      "regime, macro alignment and data quality for the core markets. PRAGYA (Ask PRAGYA in the menu) lets you pick a " +
       "market and get an indicator-based analysis in a brief format. Market Intelligence and AI Signals describe " +
       "regime, evidence and risk rather than a trade call; trade plans with entry, stop and target live in the " +
       "Pro Chart. When data for a market is missing they say 'not available' rather than " +

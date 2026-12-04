@@ -89,7 +89,7 @@ const MODULES: { title: string; description: string; href: string; icon: LucideI
     icon: Newspaper,
   },
   {
-    title: "Trading Copilot",
+    title: "Ask PRAGYA",
     description: "A guided market read — bias, confidence, technical view, and a structured setup, each with its reasoning shown.",
     href: "/dashboard/trading-copilot",
     icon: Radar,

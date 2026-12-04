@@ -63,8 +63,8 @@ const SECTIONS: readonly Section[] = [
         links: [{ label: "Platform: AI Assistant", href: "/platform/assistant" }],
       },
       {
-        title: "Market Intelligence, Signals and Trading Copilot",
-        body: "Market Intelligence analyses a market from technical evidence, macro and cross-asset drivers, the economic calendar, news and market structure. AI Signals summarises regime, macro alignment and data quality. The Trading Copilot gives an indicator-based analysis in a brief format. None is a BUY or SELL call, and smart-money structure is shown as context, not a predictor.",
+        title: "Market Intelligence, Signals and PRAGYA",
+        body: "Market Intelligence analyses a market from technical evidence, macro and cross-asset drivers, the economic calendar, news and market structure. AI Signals summarises regime, macro alignment and data quality. PRAGYA (Ask PRAGYA) gives an indicator-based analysis in a brief format. None is a BUY or SELL call, and smart-money structure is shown as context, not a predictor.",
         links: [{ label: "Platform: Market Intelligence", href: "/platform/market-intelligence" }],
       },
       {
@@ -151,7 +151,7 @@ const SECTIONS: readonly Section[] = [
       },
       {
         title: "Getting help",
-        body: "Ask the AT24 Copilot, email support@algotraders24.ai, or use the Contact page (which links to WhatsApp and Telegram). If the Copilot does not have a confident answer it hands off to a person.",
+        body: "Ask AT24 Support (the chat button), email support@algotraders24.ai, or use the Contact page (which links to WhatsApp and Telegram). If AT24 Support does not have a confident answer it hands off to a person.",
         links: [{ label: "Contact", href: "/company/contact" }],
       },
     ],

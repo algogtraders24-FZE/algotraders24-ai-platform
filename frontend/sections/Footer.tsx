@@ -87,7 +87,7 @@ const PLATFORM: FooterItem[] = [
   { label: "Research", href: "/platform/research" },
   { label: "Automation", href: "/dashboard/automation" },
   { label: "AI Agents", href: "/dashboard/agents" },
-  { label: "Trading Copilot", href: "/dashboard/trading-copilot" },
+  { label: "Ask PRAGYA", href: "/dashboard/trading-copilot" },
 ];
 
 const PRODUCTS: FooterItem[] = [

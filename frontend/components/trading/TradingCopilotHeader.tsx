@@ -14,7 +14,7 @@ export default function TradingCopilotHeader({ symbol, onSymbolChange, onAnalyze
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
       <div>
-        <h1 className="text-2xl font-bold text-text">AI Trading Copilot</h1>
+        <h1 className="text-2xl font-bold text-text">Ask PRAGYA</h1>
         <p className="text-xs text-text-3">Mock analysis · Gemini commentary</p>
       </div>
       <div className="flex items-center gap-2">
