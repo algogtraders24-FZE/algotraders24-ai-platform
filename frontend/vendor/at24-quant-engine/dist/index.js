@@ -22,6 +22,7 @@ export * from "./domain/backtest-config.js";
 export * from "./domain/reproducibility.js";
 export * from "./domain/backtest-result.js";
 export * from "./domain/metrics.js";
+export * from "./domain/overfitting.js";
 export * from "./domain/research-experiment.js";
 export * from "./domain/research-result.js";
 export * from "./domain/reality-models.js";

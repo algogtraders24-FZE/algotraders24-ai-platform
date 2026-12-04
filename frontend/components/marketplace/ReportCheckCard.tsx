@@ -3,7 +3,9 @@
 // Honest by construction: it says what was checked (the report's own numbers agree with each other) and what was NOT
 // (that the backtest ran on real market data). It is separate from the independent Trust State and never shows VALIDATED.
 import type { PublicReportCheck } from "@/services/marketplace/reportCheckStore";
-import { reportCheckLabel } from "@/lib/marketplace/reportCheck";
+import { overfitBadgeEarned, reportCheckLabel } from "@/lib/marketplace/reportCheck";
+import { MIN_TRADES_FOR_OVERFIT_CHECK } from "@/lib/marketplace/overfitCheck";
+import { OverfitBadge } from "@/components/marketplace/OverfitBadge";
 
 const money = (n: number | null) => (n === null ? "-" : n.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 const pct = (n: number | null) => (n === null ? "-" : `${(n * 100).toFixed(1)}%`);
@@ -42,6 +44,24 @@ export default function ReportCheckCard({ check, live }: { check: PublicReportCh
           <Stat label="Symbol" value={r.symbol ?? "-"} />
           <Stat label="Period" value={`${day(r.periodStart)} to ${day(r.periodEnd)}`} />
         </div>
+        {r.overfit && (
+          <div className="space-y-2 rounded-lg border border-border p-3 text-sm text-text-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <b className="text-text">Overfit check (Deflated Sharpe Ratio)</b>
+              {overfitBadgeEarned(r) ? (
+                <OverfitBadge />
+              ) : (
+                <span className="rounded-full border border-amber-600 px-2 py-0.5 text-[10px] font-semibold text-amber-300">Not passed</span>
+              )}
+            </div>
+            <p>
+              Sellers usually try many settings and publish the best one. AT24 assumed {r.overfit.assumedTrials.toLocaleString("en-US")} settings were tried
+              and asked: how likely is it that this result is better than the luckiest of them? Answer: <b className="text-text">{pct(r.overfit.dsr)}</b>{" "}
+              (needs {pct(r.overfit.threshold)} or more, with at least {MIN_TRADES_FOR_OVERFIT_CHECK} trades). Before that allowance the chance of a real
+              edge is {pct(r.overfit.psr)}. Measured on {r.overfit.trades.toLocaleString("en-US")} trades; Sharpe per trade {r.overfit.sharpePerTrade.toFixed(3)}.
+            </p>
+          </div>
+        )}
         {live && live.maxDrawdownPct !== null && r.metrics.maxDrawdownPercent !== null && (
           <p className="rounded-lg border border-border p-3 text-sm text-text-2">
             <b className="text-text">Report vs live:</b> max drawdown {(r.metrics.maxDrawdownPercent * 100).toFixed(1)}% in the report; {live.maxDrawdownPct.toFixed(1)}% on the attached{" "}

@@ -31,6 +31,7 @@ import {
   type TrustState,
   type ValidationSummary,
 } from "@/types/marketplace";
+import { overfitBadgeListingIds } from "@/services/marketplace/reportCheckStore";
 
 // Real Evidence/Validation/Risk/History content for the detail page.
 // Sprint M12 branding follow-on (Phase 2): DB-first, reading the real
@@ -295,8 +296,8 @@ export class MarketplaceCatalogue {
       [[], 0] as [PrismaMarketplaceListing[], number],
     );
 
-    const sellerNames = await resolveSellerNames(rows.map((r) => r.sellerId));
-    return { items: rows.map((r) => toSummary(r, sellerNames)), total, page, pageSize };
+    const [sellerNames, overfitIds] = await Promise.all([resolveSellerNames(rows.map((r) => r.sellerId)), overfitBadgeListingIds(rows.map((r) => r.id))]);
+    return { items: rows.map((r) => ({ ...toSummary(r, sellerNames), overfitPassed: overfitIds.has(r.id) })), total, page, pageSize };
   }
 
   static async getBySlug(slug: string): Promise<MarketplaceListingDetail | null> {

@@ -69,6 +69,22 @@ def _opt_float(v: Any) -> Optional[float]:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+MAX_TRADE_PROFITS = 12_000  # must match MAX_TRADE_PROFITS in frontend/lib/marketplace/overfitCheck.ts
+
+
+def _trade_profits(evidence_doc: dict) -> Optional[list]:
+    """Net profit of every closed trade, in close order, for the server-side overfit (Deflated Sharpe) check.
+    None when any trade lacks a profit or the list is too long to send (the check is then simply skipped)."""
+    trades = evidence_doc.get("trades") or []
+    out = []
+    for t in trades:
+        p = _opt_float(t.get("profit")) if isinstance(t, dict) else None
+        if p is None:
+            return None
+        out.append(round(p, 2))
+    return out if 0 < len(out) <= MAX_TRADE_PROFITS else None
+
+
 def build_result(evidence_doc: dict) -> dict:
     """Evidence JSON (M2 output) -> the compact public summary. Pure, no I/O."""
     ev = evidence_doc["evidence"]
@@ -107,6 +123,7 @@ def build_result(evidence_doc: dict) -> dict:
             "avgTrade": _opt_float(ms.get("avgTrade")),
         },
         "crossCheck": items,
+        "tradeProfits": _trade_profits(evidence_doc),
     }
 
 

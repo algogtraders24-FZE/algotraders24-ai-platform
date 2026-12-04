@@ -92,6 +92,8 @@ export interface MarketplaceListingSummary {
   media: string[];
   /** Optional YouTube video (canonical https://youtu.be/<id>), "" when none. */
   videoUrl: string;
+  /** Set by catalogue search only: the newest seller-report check reconciled AND passed the overfit (DSR) check. */
+  overfitPassed?: boolean;
 }
 
 // --- Detail-page section shapes -------------------------------------------

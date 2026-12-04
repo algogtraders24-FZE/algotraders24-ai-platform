@@ -26,6 +26,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Badge from "@/components/ui/Badge";
 import { DemoTestedBadge } from "@/components/marketplace/DemoTestedBadge";
+import { OverfitBadge } from "@/components/marketplace/OverfitBadge";
 import { formatListingPrice, isDemoTestedUtility, trustStateLabel, trustStateTone } from "@/lib/marketplace";
 import type { MarketplaceListingSummary } from "@/types/marketplace";
 
@@ -74,6 +75,11 @@ export default function MarketplaceListingCard({ listing }: { listing: Marketpla
       <div className="flex flex-1 flex-col p-4">
         <h3 className="truncate text-base font-bold">{listing.title}</h3>
         <p className="mt-1 truncate text-xs text-text-3">by {listing.sellerName ?? "Unknown seller"}</p>
+        {listing.overfitPassed && (
+          <div className="mt-2">
+            <OverfitBadge />
+          </div>
+        )}
 
         <div className="flex-grow" />
 

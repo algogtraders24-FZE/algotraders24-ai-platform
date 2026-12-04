@@ -3,7 +3,8 @@
 // enqueue (seller route) -> claim (VPS worker, polling over HTTPS) -> complete (VPS worker) -> latestReportCheck (public page).
 import { prisma } from "@/lib/prisma";
 import { withTableFallback } from "@/services/marketplace/tableGuard";
-import { MAX_REPORT_ATTEMPTS, REPORT_LOCK_MINUTES, sanitizeReportCheckResult, safeFailureReason, type ReportCheckResult } from "@/lib/marketplace/reportCheck";
+import { buildReportCheckResult } from "@/services/marketplace/overfitCheckCompute";
+import { MAX_REPORT_ATTEMPTS, REPORT_LOCK_MINUTES, sanitizeReportCheckResult, safeFailureReason, overfitBadgeEarned, type ReportCheckResult } from "@/lib/marketplace/reportCheck";
 
 export async function enqueueReportCheck(input: { listingId: string; sellerId: string; storageKey: string; fileName: string; sizeBytes: number }) {
   return prisma.reportCheckJob.create({ data: { ...input, status: "QUEUED" } });
@@ -36,7 +37,7 @@ export async function completeJob(jobId: string, outcome: { ok: true; result: un
   if (!job) return { ok: false, error: "NOT_FOUND" };
   if (job.status !== "RUNNING") return { ok: false, error: "NOT_RUNNING" };
   if (outcome.ok) {
-    const result = sanitizeReportCheckResult(outcome.result);
+    const result = buildReportCheckResult(outcome.result);
     if (!result) {
       await prisma.reportCheckJob.update({ where: { id: jobId }, data: { status: "FAILED", reason: "The report could not be read.", finishedAt: new Date(), lockedUntil: null } });
       return { ok: true };
@@ -64,6 +65,28 @@ export async function latestReportCheck(listingId: string): Promise<PublicReport
   const result = sanitizeReportCheckResult(job.result);
   if (!result) return null;
   return { result, fileName: job.fileName, checkedAt: (job.finishedAt ?? job.createdAt).toISOString() };
+}
+
+/** Listing ids (of those given) whose newest finished report check earned the overfit badge. One query for a whole grid page. */
+export async function overfitBadgeListingIds(listingIds: readonly string[]): Promise<Set<string>> {
+  if (listingIds.length === 0) return new Set();
+  const jobs = await withTableFallback(
+    () =>
+      prisma.reportCheckJob.findMany({
+        where: { listingId: { in: [...listingIds] }, status: "DONE" },
+        orderBy: { finishedAt: "desc" },
+        select: { listingId: true, result: true },
+      }),
+    [] as { listingId: string; result: unknown }[],
+  );
+  const seen = new Set<string>();
+  const earned = new Set<string>();
+  for (const j of jobs) {
+    if (seen.has(j.listingId)) continue; // newest first: only the latest check counts
+    seen.add(j.listingId);
+    if (overfitBadgeEarned(sanitizeReportCheckResult(j.result))) earned.add(j.listingId);
+  }
+  return earned;
 }
 
 /** For the seller's own status line (queued / running / failed reason). */

@@ -10,6 +10,7 @@ import Image from "next/image";
 import { embedUrlFor } from "@/lib/marketplace/videoUrl";
 import Badge from "@/components/ui/Badge";
 import { DemoTestedBadge } from "@/components/marketplace/DemoTestedBadge";
+import { OverfitBadge } from "@/components/marketplace/OverfitBadge";
 import { DEMO_TESTED_HINT, isDemoTestedUtility, trustStateLabel, trustStateTone } from "@/lib/marketplace";
 import TrustStateSection from "@/components/marketplace/sections/TrustStateSection";
 import EvidenceSection from "@/components/marketplace/sections/EvidenceSection";
@@ -28,6 +29,7 @@ export default function ListingDetailView({
   backLabel = "← Back to Marketplace",
   justPurchased = false,
   liveResults,
+  overfitPassed = false,
 }: {
   listing: MarketplaceListingDetail;
   backHref?: string;
@@ -35,6 +37,8 @@ export default function ListingDetailView({
   justPurchased?: boolean;
   /** Set when a public Live Results page is attached: shows a small link to the card further down the page. */
   liveResults?: { stale: boolean };
+  /** The seller's report reconciled and passed the Deflated Sharpe overfit check: links to the report card further down. */
+  overfitPassed?: boolean;
 }) {
   const icon = listing.media[0];
   const banner = listing.media[1];
@@ -78,6 +82,7 @@ export default function ListingDetailView({
             ) : (
               <Badge tone={trustStateTone(listing.trustState)}>{trustStateLabel(listing.trustState)}</Badge>
             )}
+            {overfitPassed && <OverfitBadge large href="#report-check" />}
             {liveResults && (
               <a href="#live-results" className={`rounded-full border px-3 py-1 text-xs font-semibold hover:brightness-125 ${liveResults.stale ? "border-amber-600 text-amber-300" : "border-emerald-600 text-emerald-400"}`}>
                 {liveResults.stale ? "Live results" : "● Live results"} ↓
