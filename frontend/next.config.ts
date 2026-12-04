@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   // from node_modules as-is. See lib/knowledge/extractText.ts (lazy import).
   serverExternalPackages: ["pdf-parse", "pdfjs-dist", "@napi-rs/canvas"],
 
+  // Mobile speed: PageSpeed (mobile, 2026-12-04) flagged the two CSS files as render-blocking (~550 ms est. savings).
+  // Tailwind CSS is small, so it is inlined into the HTML <head> instead of fetched as a separate request.
+  experimental: {
+    inlineCss: true,
+  },
+
   // Sprint M12 branding follow-on - MarketplaceCatalogue.ts and
   // mt5EvidenceAdapter.ts both read data/marketplace-evidence/*.json via a
   // runtime-computed filename (readFileSync(join(dir, `${id}.json`))).

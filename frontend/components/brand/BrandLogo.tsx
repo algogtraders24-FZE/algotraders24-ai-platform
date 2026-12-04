@@ -36,6 +36,8 @@ export default function BrandLogo({ variant = "full", size = "md", className = "
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={LOCKUP_SRC}
+        width={855}
+        height={492}
         alt="Algotraders24 AI — AI Trading Intelligence Platform"
         className={`${className || "h-24"} w-auto`}
       />
@@ -45,7 +47,7 @@ export default function BrandLogo({ variant = "full", size = "md", className = "
   if (variant === "icon") {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={MARK_SRC} alt="Algotraders24 AI" className={`${className || "h-8"} w-auto`} />
+      <img src={MARK_SRC} width={452} height={226} alt="Algotraders24 AI" className={`${className || "h-8"} w-auto`} />
     );
   }
 
@@ -53,7 +55,7 @@ export default function BrandLogo({ variant = "full", size = "md", className = "
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={MARK_SRC} alt="" aria-hidden="true" className={`${markH} w-auto shrink-0`} />
+      <img src={MARK_SRC} width={452} height={226} alt="" aria-hidden="true" fetchPriority="high" className={`${markH} w-auto shrink-0`} />
       <span
         className={`${wordSize} whitespace-nowrap font-bold leading-none tracking-tight text-text`}
         style={{ fontFamily: "var(--font-urbanist), 'Urbanist', system-ui, sans-serif" }}

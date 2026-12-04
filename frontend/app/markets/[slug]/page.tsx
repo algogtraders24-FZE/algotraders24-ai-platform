@@ -14,7 +14,9 @@ import { breadcrumbJsonLd, jsonLdString } from "@/lib/seo/seo";
 import { MIN_SAMPLE, TARGET_COVERAGE, type CalibrationRow } from "@/services/calibration/forecast";
 import { MONTHLY_MARKET_SLUGS, hubDescription, hubTitle, monthLabel } from "@/lib/seo/titles";
 
-export const dynamic = "force-dynamic";
+// Cached and refreshed at most once a minute (ISR) instead of rendered on every request: the hub data is already memoised
+// for 10 minutes in services/markets/production.ts and the page reads no cookies, so visitors get a cached page fast.
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
