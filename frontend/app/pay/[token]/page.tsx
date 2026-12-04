@@ -15,8 +15,10 @@ import PaymentLinkPurchaseCTA from "@/components/marketplace/PaymentLinkPurchase
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const resolved = await resolvePaymentLink(token);
-  if ("code" in resolved) return { title: "Payment link | AT24 Marketplace" };
-  return { title: `${resolved.listing.title} | AT24 Marketplace` };
+  // A payment link is private to the buyer it was sent to: never indexed.
+  const robots = { index: false, follow: false };
+  if ("code" in resolved) return { title: "Payment link - Marketplace", robots };
+  return { title: `${resolved.listing.title} - Marketplace`, robots };
 }
 
 export default async function PaymentLinkPage({ params }: { params: Promise<{ token: string }> }) {

@@ -3,6 +3,7 @@
 // Statements are the same facts as the public support knowledge base (scripts/seed-support-kb.ts); nothing here describes
 // a feature that is not live. Step-by-step how-tos are on /resources/tutorials; policies are under /company.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -10,11 +11,11 @@ import PageHero from "@/components/marketing/PageHero";
 import Card from "@/components/ui/Card";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Documentation",
   description: PAGE_TEXT.documentation.description,
   alternates: { canonical: "/resources/documentation" },
-};
+});
 
 interface Doc {
   title: string;

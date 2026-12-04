@@ -1,14 +1,16 @@
 // app/quant-lite/backtest/page.tsx
 // Sprint Q0.8 - Backtest Setup (Screen 3) wrapper.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import BacktestSetupForm from "./BacktestSetupForm";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Backtest Setup - Quant Lite",
+  description: "Run a free backtest of your trading strategy on real historical data, with the spread, slippage and fill assumptions shown up front.",
   alternates: { canonical: "/quant-lite/backtest" },
-};
+});
 
 export default function BacktestSetupPage() {
   return (

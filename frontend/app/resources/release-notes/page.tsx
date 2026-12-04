@@ -1,17 +1,18 @@
 // app/resources/release-notes/page.tsx
 // "What's new": a dated, plain-language list of what has shipped (lib/content/release-notes.ts).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import Card from "@/components/ui/Card";
 import { RELEASE_NOTES } from "@/lib/content/release-notes";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Release Notes",
   description: "What is new in Algotraders24 AI - dated, plain-language notes on everything we ship.",
   alternates: { canonical: "/resources/release-notes" },
-};
+});
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

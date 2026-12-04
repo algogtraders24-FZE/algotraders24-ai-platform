@@ -1,17 +1,18 @@
 // app/tools/page.tsx
 // Hub of the free public trading calculators (no login).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import { TOOL_PAGES } from "@/lib/tools/pages";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Free Trading Calculators",
   description: "Free calculators for traders, no login: position size, pip value, risk reward and drawdown recovery for forex and gold.",
   alternates: { canonical: "/tools" },
-};
+});
 
 export default function ToolsHubPage() {
   return (

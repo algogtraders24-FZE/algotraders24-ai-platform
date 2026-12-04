@@ -6,6 +6,7 @@
 // this page. Card links route to real, already-existing pages (/platform/*,
 // /quant, /dashboard/*) rather than inventing new destinations.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import {
   MessagesSquare,
@@ -21,11 +22,11 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Our Story",
   description: "Algotraders24 AI is building the intelligence infrastructure around the trader — from algorithmic trading discipline to a connected AI trading intelligence platform.",
   alternates: { canonical: "/company/story" },
-};
+});
 
 const WORKFLOW_STAGES = ["Discover", "Research", "Analyse", "Quantify", "Test", "Decide", "Automate", "Learn"] as const;
 

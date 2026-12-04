@@ -4,16 +4,18 @@
 // modified, per Q0.7/Q0.8's explicit instruction), so no client fetch is
 // needed for the initial render; filtering happens client-side.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import ButtonLink from "@/components/ui/ButtonLink";
 import LibraryBrowser from "./LibraryBrowser";
 import { LIBRARY_SAMPLE } from "@/data/quant-lite-library-sample";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Strategy Library - Quant Lite",
+  description: "Browse sample trading strategies with their real backtest metrics, rules and trade ledgers, then open any of them in the Quant Lite builder.",
   alternates: { canonical: "/quant-lite/library" },
-};
+});
 
 export default function StrategyLibraryPage() {
   return (

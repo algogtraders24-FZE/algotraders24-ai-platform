@@ -3,6 +3,7 @@
 // Lists only Articles with a SUCCEEDED INTERNAL_BLOG publishing job
 // (blogReaderService) - never `Article.status`.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -12,11 +13,11 @@ import { PAGE_TEXT } from "@/lib/seo/titles";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Blog",
   description: PAGE_TEXT.blog.description,
   alternates: { canonical: "/blog" },
-};
+});
 
 function prettyCategory(c: string): string {
   return c.replace(/-/g, " ");

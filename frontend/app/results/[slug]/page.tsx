@@ -15,7 +15,7 @@ import { isFollowing } from "@/services/live-results/follow-store";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Live Results | AT24",
+  title: "Live Results",
   robots: { index: false, follow: false },
 };
 

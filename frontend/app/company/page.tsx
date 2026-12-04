@@ -1,6 +1,7 @@
 // app/company/page.tsx
 // Sprint D2.4.A1 - the Company nav dropdown's landing page.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import { Sparkles, Building2, Compass, Mail, ShieldAlert } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -9,11 +10,11 @@ import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 import { PAGE_TEXT } from "@/lib/seo/titles";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Company",
   description: PAGE_TEXT.company.description,
   alternates: { canonical: "/company" },
-};
+});
 
 const LINKS: { title: string; description: string; href: string; icon: LucideIcon }[] = [
   { title: "Our Story", description: "From algorithmic trading discipline to an AI trading intelligence platform.", href: "/company/story", icon: Sparkles },

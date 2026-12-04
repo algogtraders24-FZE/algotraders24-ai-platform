@@ -10,6 +10,7 @@
 // disagree between the two pages. Quant Pro still has no built engine -
 // this page states that as plainly as /quant-lite/upgrade always has.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import Card from "@/components/ui/Card";
@@ -18,11 +19,11 @@ import ButtonLink from "@/components/ui/ButtonLink";
 import PageHero from "@/components/marketing/PageHero";
 import { QUANT_LITE_FEATURES, QUANT_PRO_FEATURES } from "@/data/quant-positioning";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Quant",
   description: "AT24 Quant is a product family, not one engine - Quant Lite and Quant Pro are genuinely separate products.",
   alternates: { canonical: "/quant" },
-};
+});
 
 export default function QuantLandingPage() {
   return (

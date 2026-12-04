@@ -23,6 +23,7 @@
 // icon-only treatment rather than a fabricated screenshot standing in for
 // one that doesn't exist.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -42,11 +43,11 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Platform",
   description: "Every module of the Algotraders24 AI platform, all reasoning from the same deterministic evidence layer.",
   alternates: { canonical: "/platform" },
-};
+});
 
 const MODULES: { title: string; description: string; href: string; icon: LucideIcon; screenshot?: string }[] = [
   {

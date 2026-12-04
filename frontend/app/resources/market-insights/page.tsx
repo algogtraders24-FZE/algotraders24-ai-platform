@@ -3,6 +3,7 @@
 // Same source as /blog (blogReaderService - only posts with a succeeded blog publishing job), so nothing appears here
 // that is not live on the blog. Empty groups are not shown.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
@@ -11,11 +12,11 @@ import { blogReaderService } from "@/services/publishing/blog-reader.service";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Market Insights",
   description: "Daily, weekly, fundamental and economic-calendar market reports from Algotraders24 AI, backed by evidence and sources.",
   alternates: { canonical: "/resources/market-insights" },
-};
+});
 
 const PER_GROUP = 6;
 

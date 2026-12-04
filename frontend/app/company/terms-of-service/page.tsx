@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import LegalPageLayout from "@/components/legal/LegalPageLayout";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Terms of Service",
   description: "The terms that govern your use of Algotraders24 AI.",
   alternates: { canonical: "/company/terms-of-service" },
-};
+});
 
 export default function TermsOfServicePage() {
   return (

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import LegalPageLayout from "@/components/legal/LegalPageLayout";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "AML / KYC Policy",
   description: "Algotraders24 AI's anti-money-laundering and identity-verification approach.",
   alternates: { canonical: "/company/aml-kyc" },
-};
+});
 
 export default function AmlKycPage() {
   return (

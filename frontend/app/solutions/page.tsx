@@ -1,6 +1,7 @@
 // app/solutions/page.tsx
 // Solutions hub: every audience now has a real page (retail, professional, prop firms, brokers and platforms, funds and allocators).
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Link from "next/link";
 import { User, Briefcase, Building2, Landmark, Scale } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -8,11 +9,11 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import PageHero from "@/components/marketing/PageHero";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Solutions",
   description: "Algotraders24 AI for retail traders, professional traders, and beyond.",
   alternates: { canonical: "/solutions" },
-};
+});
 
 const LIVE: { title: string; description: string; href: string; icon: LucideIcon }[] = [
   { title: "Retail Traders", description: "Explainable decision support, starting on the Free plan.", href: "/solutions/retail-traders", icon: User },

@@ -7,6 +7,7 @@
 // source of truth, shared with the new /quant umbrella landing page) -
 // content and behavior otherwise unchanged.
 import type { Metadata } from "next";
+import { withSocial } from "@/lib/seo/social";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/sections/Footer";
 import Card from "@/components/ui/Card";
@@ -14,10 +15,11 @@ import Badge from "@/components/ui/Badge";
 import ButtonLink from "@/components/ui/ButtonLink";
 import { QUANT_LITE_FEATURES, QUANT_PRO_FEATURES } from "@/data/quant-positioning";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Upgrade - Quant Lite",
+  description: "What the free Quant Lite backtester covers, what it does not model, and what the full AT24 Quant engine adds when you need more.",
   alternates: { canonical: "/quant-lite/upgrade" },
-};
+});
 
 export default function UpgradePage() {
   return (

@@ -1,5 +1,7 @@
 // app/contest/[slug]/page.tsx - the demo contest: prizes, rules, how to enter, the live leaderboard (and the winners once finalized).
 import { notFound } from "next/navigation";
+import { withSocial } from "@/lib/seo/social";
+import { pageTitle } from "@/lib/seo/titles";
 import { getUserOrNull } from "@/lib/auth/protectedRoute";
 import { prisma } from "@/lib/prisma";
 import Navbar from "@/components/layout/Navbar";
@@ -19,7 +21,13 @@ const pct = (n: number | null) => (n === null ? "-" : `${n > 0 ? "+" : ""}${n.to
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const c = await getContest(slug).catch(() => null);
-  return { title: c ? `${c.title} | Algotraders24 AI` : "Demo contest | Algotraders24 AI" };
+  // The layout already appends the brand; a draft or missing contest 404s, so it is never indexed.
+  if (!c || c.status === "DRAFT") return { title: "Demo contest", robots: { index: false, follow: false } };
+  return withSocial({
+    title: pageTitle(c.title),
+    description: `${c.title}: a free demo trading contest, ${day(c.startsAt)} to ${day(c.endsAt)}. Rules, prizes, how to enter and the live leaderboard.`,
+    alternates: { canonical: `/contest/${c.slug}` },
+  });
 }
 
 export default async function ContestPage({ params }: { params: Promise<{ slug: string }> }) {
