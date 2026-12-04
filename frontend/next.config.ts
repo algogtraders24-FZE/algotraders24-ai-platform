@@ -105,6 +105,7 @@ const nextConfig: NextConfig = {
               "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://s3.tradingview.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://gyiwxsxgnnigoqpedzfw.supabase.co; connect-src 'self' https://gyiwxsxgnnigoqpedzfw.supabase.co; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
           },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         ],

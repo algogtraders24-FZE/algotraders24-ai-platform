@@ -8,6 +8,7 @@
 // user-provided template paths ever appear in the request contract.
 import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
+import { clientKey, quantLiteComputeLimiter } from "@/lib/security/publicReadLimit";
 import { validateStrategySpecServerSide } from "@/services/quant-lite/backend/validateBacktestRequest";
 import { runCodegen, CodegenAdapterError } from "@/services/quant-lite/backend/codegenAdapter";
 import { SUPPORTED_CODEGEN_LANGUAGES } from "@/types/quant-lite-codegen";
@@ -21,6 +22,13 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 export const POST = withContext(async (req, ctx) => {
+  const gate = quantLiteComputeLimiter.check(clientKey(req.headers));
+  if (!gate.allowed) {
+    const limited = ApiResponse.error({ code: "RATE_LIMITED", message: "Too many requests. Please slow down." }, ctx.requestId, 429, ctx.startedAt);
+    limited.headers.set("retry-after", String(gate.retryAfterSec));
+    return limited;
+  }
+
   let body: unknown;
   try {
     body = await req.json();

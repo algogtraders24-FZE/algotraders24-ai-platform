@@ -6,6 +6,7 @@
 import crypto from "node:crypto";
 import { withContext } from "@/services/backend/Middleware";
 import { ApiResponse } from "@/services/backend/ApiResponse";
+import { clientKey, quantLiteComputeLimiter } from "@/lib/security/publicReadLimit";
 import { validateBacktestRequest } from "@/services/quant-lite/backend/validateBacktestRequest";
 import { computeRequestHash } from "@/services/quant-lite/backend/requestHash";
 import { checkDataCoverage } from "@/services/quant-lite/backend/dataCoverage";
@@ -20,6 +21,13 @@ import type { BacktestJobRecord, CreateBacktestJobResponse } from "@/types/quant
 export const runtime = "nodejs";
 
 export const POST = withContext(async (req, ctx) => {
+  const gate = quantLiteComputeLimiter.check(clientKey(req.headers));
+  if (!gate.allowed) {
+    const limited = ApiResponse.error({ code: "RATE_LIMITED", message: "Too many requests. Please slow down." }, ctx.requestId, 429, ctx.startedAt);
+    limited.headers.set("retry-after", String(gate.retryAfterSec));
+    return limited;
+  }
+
   let body: unknown;
   try {
     body = await req.json();
