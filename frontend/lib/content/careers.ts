@@ -1,6 +1,6 @@
 // lib/content/careers.ts
 // Careers data. Edit THIS file to open, close or change a role - the page just renders it.
-// Pay is quoted in USD per month and is indicative (it depends on experience); confirm before publishing changes.
+// Pay is indicative (monthly USD figures, or the agreed structure for sales roles); confirm before publishing changes.
 
 export interface OpenRole {
   id: string;
@@ -25,11 +25,61 @@ export const APPLY_EMAIL = "support@algotraders24.ai";
 
 export const OPEN_ROLES: readonly OpenRole[] = [
   {
+    id: "business-development-manager",
+    title: "Business Development Manager",
+    summary: "Open and grow partnerships with forex brokers and fintech companies, from first message to pilot.",
+    type: "Full-time, part-time or freelance",
+    location: "UAE or remote",
+    pay: "Fixed plus commission, or commission-based; discussed and agreed in writing with each candidate",
+    responsibilities: [
+      "Find and open conversations with forex brokers and fintech partners.",
+      "Take a deal from the first message through a demo to a pilot.",
+      "Keep a clear record of every lead and its next step.",
+      "Bring back what partners ask for, so the product can answer it.",
+    ],
+    musts: [
+      "Clear spoken and written English.",
+      "Comfortable with direct outreach and follow-up.",
+      "You never promise profits or returns. Every claim we make must be true and checkable.",
+    ],
+    nice: ["Experience in forex, fintech or B2B software sales.", "Existing contacts at brokerages.", "Hindi or Arabic in addition to English."],
+    first90: [
+      { when: "First 30 days", goal: "Learn the product and the honest-claims rule, and build a target list of brokers and partners." },
+      { when: "Days 30-60", goal: "Start outreach and hold the first discovery calls and demos." },
+      { when: "Days 60-90", goal: "Move at least one conversation to a written pilot proposal and keep a steady pipeline." },
+    ],
+  },
+  {
+    id: "sales-executive",
+    title: "Sales Executive",
+    summary: "Help traders understand our products, answer their questions honestly and support them as first-time users.",
+    type: "Full-time, part-time or freelance",
+    location: "UAE or remote",
+    pay: "Fixed plus commission, or commission-based; discussed and agreed in writing with each candidate",
+    responsibilities: [
+      "Talk to traders and explain our products clearly and honestly.",
+      "Follow up with leads by message, email and call.",
+      "Help first-time users get set up.",
+      "Write down what people ask for and why they did or did not buy.",
+    ],
+    musts: [
+      "Clear, polite communication in English.",
+      "Basic understanding of trading and MetaTrader, or a real wish to learn it.",
+      "You never promise profits or returns and never give investment advice.",
+    ],
+    nice: ["Sales experience, ideally in trading or fintech. Freshers are welcome.", "Hindi or Arabic in addition to English."],
+    first90: [
+      { when: "First 30 days", goal: "Learn the products and what we may and may not say about them." },
+      { when: "Days 30-60", goal: "Handle your own leads and follow-ups with weekly notes." },
+      { when: "Days 60-90", goal: "Run a repeatable weekly routine and bring in your first customers." },
+    ],
+  },
+  {
     id: "full-stack-engineer",
     title: "Full-Stack Engineer (product and operations)",
     summary: "Keep a live trading-intelligence platform running well, make it safer, and ship what is on the roadmap.",
     type: "Contract trial (2-3 months), then full-time if we both want it",
-    location: "Remote, based in India",
+    location: "UAE or remote",
     pay: "USD 700 - 1,400 per month, depending on experience; paid monthly in USD",
     responsibilities: [
       "Own the day-to-day health of the product: fix bugs, answer alerts, deploy safely.",
@@ -62,7 +112,7 @@ export const OPEN_ROLES: readonly OpenRole[] = [
     title: "Growth and Community Manager",
     summary: "Bring in our first real users and sellers, and turn what they say into a better product.",
     type: "Contract trial (3 months), then full-time if we both want it",
-    location: "Remote, based in India",
+    location: "UAE or remote",
     pay: "USD 450 - 850 per month, depending on experience; paid monthly in USD",
     responsibilities: [
       "Find and bring in our first 10-20 real users, and collect structured feedback from each: what they tried, what they expected, what happened.",
@@ -89,7 +139,7 @@ export const OPEN_ROLES: readonly OpenRole[] = [
     title: "Support and Operations Associate (part-time)",
     summary: "Be the human behind our support: answer what the AI cannot, and keep the day-to-day operations tidy.",
     type: "Part-time, about 20 hours a week; can grow into full-time as we grow",
-    location: "Remote, based in India",
+    location: "UAE or remote",
     pay: "USD 170 - 300 per month, depending on hours and experience; paid monthly in USD",
     responsibilities: [
       "Answer support requests that our AT24 Support chat hands over to a person, by email and chat, clearly and kindly.",
@@ -120,5 +170,4 @@ export const FUTURE_ROLES: readonly FutureRole[] = [
   { title: "Product analyst", why: "Turn usage and research into decisions for professional tools and prop-firm features.", when: "Professional phase" },
   { title: "Compliance advisor", why: "Keep us right with the rules in the markets we serve.", when: "Professional phase" },
   { title: "Developer relations engineer", why: "Help developers build on our API and MCP server.", when: "Developer phase" },
-  { title: "B2B sales and partnerships", why: "Bring our evidence tools to firms and institutions.", when: "Institutional phase" },
 ];
