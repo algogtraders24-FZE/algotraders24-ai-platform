@@ -12,7 +12,7 @@ import { APPLY_EMAIL, FUTURE_ROLES, OPEN_ROLES, type OpenRole } from "@/lib/cont
 export const metadata: Metadata = withSocial({
   title: "Careers",
   description:
-    "Join Algotraders24 AI. Open roles: Full-Stack Engineer, Growth and Community Manager, Support and Operations Associate. Remote, India, paid in USD.",
+    "Join Algotraders24 AI. Open roles in business development, sales, engineering, community and support. UAE or remote options, by role.",
   alternates: { canonical: "/company/careers" },
 });
 
@@ -98,11 +98,11 @@ export default function CareersPage() {
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-text-2">
             <li>Send your CV or links to work you are proud of, and a few lines on why this role. Email {APPLY_EMAIL} with the role in the subject.</li>
             <li>A short call with the founder.</li>
-            <li>A paid trial contract, paid monthly in USD. We both see how it works.</li>
+            <li>A trial period under a written agreement that sets out the pay terms before you start. We both see how it works.</li>
             <li>If it goes well, a full-time role, with a written agreement that covers confidentiality and that the work belongs to the company.</li>
           </ol>
           <p className="mt-4 text-sm leading-6 text-text-2">
-            All roles are remote and based in India. We hire on the work you can show, not on where you studied. We will never ask you to
+            Location and pay differ by role and are shown on each one. We hire on the work you can show, not on where you studied. We will never ask you to
             pay anything to be considered, and we only contact you from {APPLY_EMAIL}. We use what you send only to consider your application; see our{" "}
             <Link href="/company/privacy-policy" className="text-gold underline-offset-4 hover:underline">
               privacy policy
