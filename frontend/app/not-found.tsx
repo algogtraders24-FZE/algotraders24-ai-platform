@@ -3,7 +3,14 @@
 // any route that doesn't match a real page, and by any notFound() call.
 // Sprint D1.0 - Retrofitted onto tokens + ButtonLink (slate-950/indigo ->
 // ink/gold).
+import type { Metadata } from "next";
 import ButtonLink from "@/components/ui/ButtonLink";
+
+// Without this, 404 pages reused the homepage title and description.
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   return (

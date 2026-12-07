@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
       // (Search Console "Not found"). Send them straight to the catalogue with a permanent redirect instead.
       { source: "/products/ai-trend-master-ea", destination: "/marketplace", permanent: true },
       { source: "/products/quantum-scalper-pro", destination: "/marketplace", permanent: true },
+      // Only /results/<slug> pages exist, so a bare /results was a 404. The Live Results list lives in the dashboard
+      // (signed-out visitors go through login first). Temporary, so a public index page can take this path later.
+      { source: "/results", destination: "/dashboard/live-results", permanent: false },
     ];
   },
   // AT24 Security Hardening P1.2 - baseline security response headers.

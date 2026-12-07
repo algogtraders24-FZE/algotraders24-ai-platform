@@ -123,9 +123,12 @@ function DesktopDropdown({ item }: { item: NavItem }) {
       </Link>
       <div className="invisible absolute left-1/2 top-full mt-2 w-56 -translate-x-1/2 rounded-card border border-border bg-ink-2 p-2 opacity-0 shadow-raised transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         {item.children.map((child) => (
+          // Hidden dropdown items still count as "in the viewport" for Next's prefetcher, so every page load was
+          // prefetching ~20 routes nobody had opened. They load on click instead.
           <Link
             key={child.href}
             href={child.href}
+            prefetch={false}
             className="block rounded-control px-3 py-2 text-sm text-text-2 transition-colors hover:bg-ink-3 hover:text-text"
           >
             {child.label}
