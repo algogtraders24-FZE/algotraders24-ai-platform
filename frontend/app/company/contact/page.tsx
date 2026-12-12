@@ -35,8 +35,8 @@ const CHANNELS = [
   },
   {
     title: "Email",
-    description: "contact@algotraders24.ai — for anything not urgent enough for chat.",
-    href: "mailto:contact@algotraders24.ai",
+    description: "support@algotraders24.ai — for anything not urgent enough for chat.",
+    href: "mailto:support@algotraders24.ai",
     icon: Mail,
   },
 ];
