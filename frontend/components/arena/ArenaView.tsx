@@ -152,6 +152,9 @@ export default function ArenaView({ endpoint, variant }: { endpoint: string; var
     const frame = () => {
       const s = snapRef.current;
       const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+      // A hidden canvas (for example during a route change) reports size 0. The radius below would be negative and
+      // createRadialGradient would throw, so skip this frame and keep the loop alive until the canvas is visible again.
+      if (W <= 0 || H <= 70) { raf = requestAnimationFrame(frame); return; }
       if (c.width !== W * dpr || c.height !== H * dpr) { c.width = W * dpr; c.height = H * dpr; }
       const x = c.getContext("2d");
       if (!x) return;
