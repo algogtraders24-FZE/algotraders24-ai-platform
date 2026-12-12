@@ -47,7 +47,7 @@ export default function RefundPolicyPage() {
         {
           heading: "Contact us",
           body: [
-            "To request a refund, contact us via WhatsApp or Telegram on our Contact page, or by email at billing@algotraders24.ai, with your order reference and the reason for your request.",
+            "To request a refund, contact us via WhatsApp or Telegram on our Contact page, or by email at support@algotraders24.ai, with your order reference and the reason for your request.",
           ],
         },
       ]}

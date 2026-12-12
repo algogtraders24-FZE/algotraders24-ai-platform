@@ -73,7 +73,7 @@ export const DOCS: SeedDoc[] = [
       "be cancelled at any time: cancelling stops future billing, but the already-paid current billing period is " +
       "not refunded and you keep full access until it ends. Refund requests are reviewed by a human and are not " +
       "automatic. To request one, use the WhatsApp or Telegram links on the Contact page, or email " +
-      "billing@algotraders24.ai, with your order reference and the reason. Approved refunds go back to the " +
+      "support@algotraders24.ai, with your order reference and the reason. Approved refunds go back to the " +
       "original payment method; timing depends on your card issuer or payment method.",
   },
   {
